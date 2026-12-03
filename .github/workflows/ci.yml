@@ -1,0 +1,46 @@
+# PR·main 푸시마다 단위 시험과 디버그 빌드를 돌립니다. 릴리스 서명 키·비밀값은 쓰지 않습니다
+# (릴리스·Play 업로드는 play-release.yml 담당).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          # Robolectric 4.16은 @Config(sdk = [36]) 시험에 Java 21이 필요합니다.
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # 디버그 서명(signingConfigs.debugConfig)은 루트의 debug.keystore를 씁니다.
+      # 그 파일은 .gitignore 대상이라, 저장소에 함께 둔 공용 디버그 키 사본을 풀어 놓습니다.
+      - name: 디버그 키 놓기
+        run: base64 -d debug.keystore.base64 > debug.keystore
+
+      - name: 단위 시험 → 디버그 APK
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
+
+      - name: 시험 보고서
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports
+          path: app/build/reports/tests/
+          retention-days: 7

@@ -1,6 +1,7 @@
 package com.jeiel85.nightseedbastion.game
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.jeiel85.nightseedbastion.R
@@ -176,6 +177,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     // re-rolling bargains or stacking a second bargain in the same night.
     private var lastDuskNight = -1
 
+    // True while the hosting Activity is stopped (backgrounded, screen off, call).
+    // The ViewModel outlives onStop, so without this gate the night battle kept
+    // simulating unseen and the player could come back to a lost run.
+    private var gameplayPaused = false
+
+    /** Called by the host Activity from onStop/onStart. */
+    fun setGameplayPaused(paused: Boolean) {
+        gameplayPaused = paused
+    }
+
     private fun s(resId: Int, vararg args: Any): String =
         if (args.isEmpty()) appContext.getString(resId)
         else appContext.getString(resId, *args)
@@ -212,27 +223,32 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
         // Decode Buildings
         val buildingsMap = mutableMapOf<String, BuildingInstance>()
-        try {
-            if (run.placedBuildingsJson.isNotEmpty()) {
-                val saved = buildingsAdapter.fromJson(run.placedBuildingsJson)
-                saved?.forEach { (key, saveModel) ->
-                    val type = BuildingType.fromId(saveModel.typeId)
-                    val parts = key.split("_")
-                    val lane = PlayLane.valueOf(parts[0])
-                    val pos = SlotPosition.valueOf(parts[1])
-                    buildingsMap[key] = BuildingInstance(
-                        id = saveModel.id,
-                        type = type,
-                        lane = lane,
-                        position = pos,
-                        level = saveModel.level,
-                        maxHp = saveModel.maxHp,
-                        currentHp = saveModel.currentHp
-                    )
-                }
-            }
+        val saved = try {
+            if (run.placedBuildingsJson.isNotEmpty()) buildingsAdapter.fromJson(run.placedBuildingsJson) else null
         } catch (e: Exception) {
-            e.printStackTrace()
+            Log.w(TAG, "Saved buildings JSON is unreadable; resuming without buildings", e)
+            null
+        }
+        // Decode slot by slot: a single bad key (e.g. "LEFT" with no position, or a
+        // renamed lane) used to throw out of the whole loop and drop every building,
+        // and the next autosave then overwrote the save with an empty map.
+        saved?.forEach { (key, saveModel) ->
+            val parts = key.split("_")
+            val lane = PlayLane.entries.find { it.name == parts.getOrNull(0) }
+            val pos = SlotPosition.entries.find { it.name == parts.getOrNull(1) }
+            if (lane == null || pos == null || parts.size != 2) {
+                Log.w(TAG, "Skipping saved building with invalid slot key '$key'")
+                return@forEach
+            }
+            buildingsMap[key] = BuildingInstance(
+                id = saveModel.id,
+                type = BuildingType.fromId(saveModel.typeId),
+                lane = lane,
+                position = pos,
+                level = saveModel.level,
+                maxHp = saveModel.maxHp,
+                currentHp = saveModel.currentHp
+            )
         }
         _placedBuildings.value = buildingsMap
 
@@ -246,7 +262,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            Log.w(TAG, "Saved bargains JSON is unreadable; resuming without bargains", e)
         }
         _activeBargains.value = bargainsList
 
@@ -497,7 +513,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         gameLoopJob = viewModelScope.launch {
             while (_currentScreen.value == GameScreen.NIGHT_BATTLE) {
                 delay(30) // ~33 ticks per second
-                runBattleTick()
+                if (!gameplayPaused) runBattleTick()
             }
         }
     }
@@ -622,6 +638,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                             _coreHp.value = maxOf(0, _coreHp.value - 10)
                             coreDamagedThisNight = true
                             texts.add(FloatingText(s(R.string.float_corrupt_root_core), 350f, 850f, 0xFFFF0055))
+                            if (_coreHp.value <= 0) {
+                                triggerLoss(s(R.string.loss_core_breached))
+                                return
+                            }
                         }
                     }
                 }
@@ -1351,6 +1371,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     override fun onCleared() {
         super.onCleared()
         gameLoopJob?.cancel()
+    }
+
+    private companion object {
+        const val TAG = "GameViewModel"
     }
 }
 

@@ -43,4 +43,15 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onStart() {
+        super.onStart()
+        viewModel.setGameplayPaused(false)
+    }
+
+    override fun onStop() {
+        // Freeze the night battle while the game is not visible.
+        viewModel.setGameplayPaused(true)
+        super.onStop()
+    }
 }
