@@ -40,7 +40,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         String::class.java,
         BuildingSaveModel::class.java
     )
-    private val buildingsAdapter = moshi.adapter<Map<String, BuildingSaveModel>>(buildingsMapType)
+    private val buildingsAdapter = moshi.adapter<Map<String, BuildingSaveModel?>>(buildingsMapType)
     private val stringListAdapter = moshi.adapter<List<String>>(Types.newParameterizedType(List::class.java, String::class.java))
 
     // UI States
@@ -236,8 +236,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             val parts = key.split("_")
             val lane = PlayLane.entries.find { it.name == parts.getOrNull(0) }
             val pos = SlotPosition.entries.find { it.name == parts.getOrNull(1) }
-            if (lane == null || pos == null || parts.size != 2) {
-                Log.w(TAG, "Skipping saved building with invalid slot key '$key'")
+            if (saveModel == null || lane == null || pos == null || parts.size != 2) {
+                Log.w(TAG, "Skipping invalid saved building entry '$key'")
                 return@forEach
             }
             buildingsMap[key] = BuildingInstance(

@@ -63,13 +63,14 @@ class GameViewModelRegressionTest {
     }
 
     @Test
-    fun `resume keeps valid buildings when one saved slot key is malformed`() {
+    fun `resume keeps valid buildings when saved entries are malformed or null`() {
         seedRun(
             night = 3,
             placedBuildingsJson = """
                 {
                   "LEFT_OUTER": {"id":"b1","typeId":"watchtower","level":2,"maxHp":150,"currentHp":80},
                   "BOGUS": {"id":"b2","typeId":"moonwell","level":1,"maxHp":80,"currentHp":80},
+                  "CENTER_MID": null,
                   "RIGHT_INNER": {"id":"b3","typeId":"bell_shrine","level":1,"maxHp":70,"currentHp":70}
                 }
             """.trimIndent()
