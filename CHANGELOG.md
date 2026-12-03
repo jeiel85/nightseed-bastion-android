@@ -5,6 +5,14 @@
 ### Release
 - Play 업로드 자동화: 태그 `v*`를 push하면 GitHub Actions가 시험 → AAB 빌드 → 업로드 키 지문 확인 → Play 비공개 테스트(alpha) 업로드까지 진행 (`.github/workflows/play-release.yml`)
 
+### Fixed
+- 앱이 백그라운드로 가면(통화·화면 꺼짐·앱 전환) 밤 전투를 멈추고, 돌아오면 이어서 진행 — 전에는 보이지 않는 사이 전투가 계속 돌아 런을 잃을 수 있었음
+- 밤 7 보스(Nightseed Herald)의 뿌리 공격으로 코어 HP가 0이 되면 바로 패배 처리 — 전에는 HP 0인 채로 남은 적을 다 잡으면 승리로 넘어갔음
+- 이어하기 시 저장된 건물 칸 키 하나가 잘못돼도 나머지 건물은 유지 — 전에는 전부 사라지고 다음 자동 저장이 빈 상태로 덮어썼음
+
+### CI
+- PR·main 푸시마다 단위 시험 + 디버그 APK 빌드 (`.github/workflows/ci.yml`, 릴리스 서명 키 미사용)
+
 ### Added
 - `New Run` 버튼에서 기본 Moonwell Bastion 런을 시작하고 mock `GameRoot`로 진입
 - P0-003용 `GameRoot` mock 화면, 상태 디버그 오버레이, 수동 phase 진행 버튼

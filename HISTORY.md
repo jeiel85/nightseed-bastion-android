@@ -1,5 +1,18 @@
 # HISTORY.md
 
+## 2026-12-03
+
+- 작업: 수명주기·전투 경계·세이브 복원 결함 수정, PR CI 추가
+- 변경 파일:
+  - `app/src/main/java/com/jeiel85/nightseedbastion/MainActivity.kt`: onStop/onStart에서 전투 일시정지 전달
+  - `app/src/main/java/com/jeiel85/nightseedbastion/game/GameViewModel.kt`: 일시정지 중 전투 틱 생략, Herald 코어 피해 후 패배 판정, 건물 세이브 칸 단위 복원·경고 로그
+  - `app/src/test/java/com/jeiel85/nightseedbastion/GameViewModelRegressionTest.kt`: 회귀 시험 2건
+  - `.github/workflows/ci.yml`: 단위 시험 + assembleDebug
+- 검증:
+  - 로컬: 가용 램 부족(약 0.4GB)으로 Gradle 미실행.
+  - CI: PR에서 실행.
+  - 생략한 검증: 실기기·에뮬레이터 확인.
+
 ## 2026-11-27
 
 - 작업: Play 업로드를 GitHub Actions로 옮김

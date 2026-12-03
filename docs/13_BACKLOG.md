@@ -147,3 +147,6 @@ Acceptance criteria:
 - P2-009: Privacy policy and store questionnaire
 - P2-010: v1.0.0 release candidate tag
 - P2-011: Play upload via GitHub Actions (`.github/workflows/play-release.yml`, tag `v*` → alpha) — Done 2026-11-27; first real upload on the next release tag
+- P2-012: PR CI (`.github/workflows/ci.yml`, unit tests + assembleDebug) — Done 2026-12-03 (#4)
+- P2-013: Hardening fixes — pause night battle while the Activity is stopped, loss check after Herald root hits the core, per-slot building restore on resume — Done 2026-12-03 (#4)
+- P2-014: Save state for pending Dawn reward / bargain taken this night (needs a non-destructive Room migration first) — Open (#5)
