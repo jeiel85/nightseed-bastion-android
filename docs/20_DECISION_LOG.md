@@ -111,3 +111,35 @@ Reason:
 - That same round-cropped painting was also the monochrome layer. A themed icon is tinted from alpha alone, so it showed a plain disc.
 
 Status: Accepted
+
+## 2026-12-26 - Run phase state is stored in the existing `runLogJson` column
+
+Decision:
+
+- Keep the Room schema at version 1. The pending Dawn reward, the Dusk bargain roll and the bargain-taken flag are stored as one JSON object (`RunPhaseSaveModel`) in `active_run.runLogJson`, a TEXT column that was never read or written with real data.
+- Saves written before v1.0.9 hold `"[]"` there. That, or any value that does not parse, means "no phase state" and resumes to the Day screen as before.
+- Tonight's wave is not stored; it is rolled again at Dusk.
+
+Reason:
+
+- The database uses `fallbackToDestructiveMigration`, so a version bump without a migration would erase every existing run and all Seed Ash. Reusing the column fixes issue #5 without any migration.
+
+Status: Accepted
+
+## 2026-12-26 - Rule fixes where text and behaviour disagreed
+
+Decision:
+
+- Bargains last for the rest of the run (the behaviour); the text no longer says "tonight". Run-long bargains already in force are not offered again. Ashen Tithe stays a repeatable one-off trade.
+- Lantern Oath: skills cost 30% less Ember (new, it had no benefit); three elites join every wave from the night it is taken; the undocumented shorter spawn interval is removed.
+- Hungry Walls: the cost text now says what the code does, enemies march 25% faster.
+- Warden's Mark follows the design document ("elite or boss"): towers deal triple damage to Lantern Eater, Grave Brute, Hex Archer and the boss. Without such a target the skill cannot be cast and costs nothing.
+- Grave Snare works in every slot, as the build list always offered.
+- Paid building repair is removed and the free full restore at dawn stays. Making repair matter would need damage to carry over between nights, which is a balance change.
+- Ember Brazier gains 25% Ember rate per level. Bell Shrine stops at level 1 because a second level had no effect.
+
+Reason:
+
+- 2026-12-25 completeness audit. Where it was unclear which side was intended, the text was changed to match the behaviour so that balance stays as tested.
+
+Status: Accepted (the repair and Warden's Mark choices are the ones most worth a second look)

@@ -149,6 +149,10 @@ Acceptance criteria:
 - P2-011: Play upload via GitHub Actions (`.github/workflows/play-release.yml`, tag `v*` → alpha) — Done 2026-11-27; first real upload on the next release tag
 - P2-012: PR CI (`.github/workflows/ci.yml`, unit tests + assembleDebug) — Done 2026-12-03 (#4)
 - P2-013: Hardening fixes — pause night battle while the Activity is stopped, loss check after Herald root hits the core, per-slot building restore on resume — Done 2026-12-03 (#4)
-- P2-014: Save state for pending Dawn reward / bargain taken this night (needs a non-destructive Room migration first) — Open (#5)
+- P2-014: Save state for pending Dawn reward / bargain taken this night — Done 2026-12-26 (#5); stored as JSON in the existing `active_run.runLogJson` column, Room schema stays at version 1
 - P2-015: Redrawn launcher icon (adaptive foreground `ic_launcher_art`, legacy mipmaps, `docs/icon-512.png`) and v1.0.8 (vc11) release prep — Done 2026-12-25 (#6); tag `v1.0.8` not pushed yet
 - P2-016: Dedicated monochrome layer for the themed icon (`ic_launcher_mono`: the tower's outline with the doorway, windows and the shadow under the battlements cut out); the old round-cropped `ic_launcher_foreground.png`, which made themed icons a solid disc, is removed — Done 2026-12-25 (#6)
+- P2-017: Completeness fixes and v1.0.9 (vc12) release prep — continue / confirm-new-run on the main menu, how-to-play, Lantern Oath benefit, Warden's Mark on elites, Grave Snare in every slot, Ember Brazier level effect, paid building repair removed, text and numbers matched to the code, floating text placed by arena size — Done 2026-12-26; tag `v1.0.9` not pushed
+- P2-018: Left out of P2-017 on purpose (product decisions, not defects) — sound and music (P2-005), more permanent Seed Ash upgrades, orientation lock, new content, balance pass, Godot-era docs that no longer describe the Android app — Open
+- P2-019: Tonight's wave is not saved; after a process death at Dusk the bargains are kept but the wave is rolled again, so the omen numbers can differ from the ones first shown — Open
+- P2-020: Warden's Mark has no target on nights 1–2 (the first elite, Lantern Eater, appears on night 3); the button shows "no elite in sight" there. Decide whether the skill should unlock later or get an early-night effect — Open
