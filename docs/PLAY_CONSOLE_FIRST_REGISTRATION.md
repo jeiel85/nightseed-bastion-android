@@ -9,7 +9,8 @@
 > - **현재 버전**: versionName `1.0.1`, versionCode `4`
 > - **업로드 키스토어**: `.keystore/nightseed-release.jks` (BACKUP.md 참조)
 > - **앱 콘솔 URL**: https://play.google.com/console/u/1/developers/6375329746023339599/app/4976211695174558334/app-dashboard
-> - **개인정보처리방침**: https://jeiel85.github.io/nightseed-bastion-privacy/ (Repo: https://github.com/jeiel85/nightseed-bastion-privacy)
+> - **개인정보처리방침**: https://jeiel85.github.io/nightseed-bastion-android/privacy.html (원본: 이 저장소의 [`docs/privacy.html`](privacy.html))
+> - **주소 변경 (2026-12-25)**: 처음 등록할 때 쓴 `jeiel85.github.io/nightseed-bastion-privacy/`(개인정보처리방침, 별도 저장소)와 `jeiel85.github.io/nightseed-bastion-preproduction/`(웹사이트)는 지금 404입니다. 이 문서의 주소는 살아 있는 현재 주소로 고쳤습니다.
 >
 > **참고**: 이전에 `com.aistudio.nightseedbastion.gamedef` 패키지로 만든 앱(App ID `4973117804781565500`)은 미게시 상태로 잔존. Play Console에서 직접 삭제하거나 무시 가능. 동일 패키지명은 360일간 reserved.
 
@@ -23,7 +24,7 @@
 | ④ 카테고리(게임/전략) / 연락처(이메일) | ✅ 완료 |
 | ⑤ 가격(무료) | ✅ 기본값 유지 |
 | ⑥ 앱 콘텐츠 12개 선언 | ✅ 모두 완료 (광고·앱 액세스·콘텐츠 등급·타겟층·데이터 보안·광고 ID·정부 앱·금융·건강·개인정보처리방침 포함) |
-| ⑦ 개인정보처리방침 호스팅 | ✅ GitHub: `https://jeiel85.github.io/nightseed-bastion-privacy/` |
+| ⑦ 개인정보처리방침 호스팅 | ✅ GitHub: `https://jeiel85.github.io/nightseed-bastion-android/privacy.html` |
 | ⑧ 첫 내부 테스트 트랙 릴리즈 (AAB 업로드) | ⏳ `app/build/outputs/bundle/release/app-release.aab` 이미 준비됨, 사용자 업로드 필요 |
 
 ---
@@ -38,7 +39,7 @@
 - [x] 전화기 스크린샷 5장 (`docs/store-assets/screenshots/phone-01~05.png` · 1600×2560 · ADB 실기 캡처)
 - [ ] (선택) 7인치/10인치 태블릿 스크린샷
 - [ ] (선택) 유튜브 프로모 영상 URL
-- [x] 개인정보처리방침 URL — `https://jeiel85.github.io/nightseed-bastion-privacy/` (GitHub Pages 게시 완료)
+- [x] 개인정보처리방침 URL — `https://jeiel85.github.io/nightseed-bastion-android/privacy.html` (GitHub Pages 게시 완료)
 
 ---
 
@@ -146,15 +147,15 @@ Will you survive all 7 nights at the Moonwell Bastion, or will the darkness corr
 |---|---|
 | 이메일 주소 (공개) | `pedaiah85@gmail.com` |
 | 전화번호 (선택) | *(공개 비추천 — 비워둠)* |
-| 웹사이트 (선택) | `https://jeiel85.github.io/nightseed-bastion-preproduction/` |
+| 웹사이트 (선택) | `https://jeiel85.github.io/nightseed-bastion-android/` |
 
 ---
 
 ## 5. 개인정보처리방침 (Privacy policy)
 
 - **상태**: ✅ GitHub Pages에 게시 완료
-- **URL**: `https://jeiel85.github.io/nightseed-bastion-privacy/`
-- **저장소**: [jeiel85/nightseed-bastion-privacy](https://github.com/jeiel85/nightseed-bastion-privacy)
+- **URL**: `https://jeiel85.github.io/nightseed-bastion-android/privacy.html`
+- **원본**: 이 저장소의 [`docs/privacy.html`](privacy.html) (GitHub Pages가 `docs/`를 게시)
 - **콘텐츠** (게임은 데이터를 수집하지 않으므로 단일 페이지 KO/EN 병기):
 
 ```markdown
@@ -191,7 +192,7 @@ Room Database(SQLite)에 로컬로만 저장됩니다.
 이 정책이 변경될 경우, Play 스토어 등록 페이지를 통해 공지합니다.
 ```
 
-> 위 콘텐츠는 이미 [GitHub Pages 저장소](https://github.com/jeiel85/nightseed-bastion-privacy)에 KO/EN 병기 HTML로 게시되어 있으며, Play Console 등록 시 그대로 사용됩니다.
+> 위 콘텐츠는 이미 [`docs/privacy.html`](privacy.html)로 KO/EN 병기 HTML이 게시되어 있으며, Play Console 등록 시 그대로 사용됩니다.
 
 ---
 

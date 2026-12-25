@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://jeiel85.github.io/nightseed-bastion-preproduction/">🌐 Landing Site</a> ·
+  <a href="https://jeiel85.github.io/nightseed-bastion-android/">🌐 Landing Site</a> ·
   <a href="https://play.google.com/store/apps/details?id=com.jeiel85.nightseedbastion">▶️ Play Store</a> ·
   <a href="docs/00_START_HERE.md">🚀 Start Here</a> ·
   <a href="docs/02_GAME_DESIGN_DOCUMENT.md">📘 Game Design Doc</a> ·
