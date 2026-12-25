@@ -136,6 +136,7 @@ nightseed-bastion-android/
 ├── build.gradle.kts · settings.gradle.kts · gradle/   Gradle 빌드
 ├── scripts/             export-play-store-release.ps1 (AAB 내보내기·검증)
 ├── store_assets/        Play Store 아이콘 · 피처 그래픽
+├── art/                 런처 아이콘 원본 (icon-1024.png · icon-512.png)
 │
 │  ── 초기 프리프로덕션 계획 자료 / Historical preproduction (빌드 제외) ──
 ├── assets/              아트, 오디오, 폰트, 콘셉트 레퍼런스
