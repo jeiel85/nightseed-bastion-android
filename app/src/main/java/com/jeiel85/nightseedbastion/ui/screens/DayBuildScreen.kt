@@ -445,10 +445,6 @@ fun DayBuildScreen(
                         viewModel.upgradeBuilding(lane, pos)
                         activeDialogSlot = null
                     },
-                    onRepair = {
-                        viewModel.repairBuilding(lane, pos)
-                        activeDialogSlot = null
-                    },
                     onDemolish = {
                         viewModel.demolishBuilding(lane, pos)
                         activeDialogSlot = null
@@ -686,14 +682,12 @@ fun SlotManageDialog(
     instance: BuildingInstance,
     moonshards: Int,
     onUpgrade: () -> Unit,
-    onRepair: () -> Unit,
     onDemolish: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val upgradeCost = instance.getUpgradeCost()
     val maxed = instance.level >= instance.type.maxLevel
     val canUpgrade = moonshards >= upgradeCost && !maxed
-    val canRepair = moonshards >= 10 && instance.currentHp < instance.maxHp
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -723,42 +717,23 @@ fun SlotManageDialog(
                     size = 11.sp
                 )
 
-                Row(
+                // Upgrade button. There is no paid repair: surviving buildings are
+                // restored for free at dawn, so a repair button only wasted Moonshards.
+                Button(
+                    onClick = onUpgrade,
+                    enabled = canUpgrade,
+                    colors = ButtonDefaults.buttonColors(containerColor = MoonGold),
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    shape = RoundedCornerShape(8.dp)
                 ) {
-                    // Upgrade button
-                    Button(
-                        onClick = onUpgrade,
-                        enabled = canUpgrade,
-                        colors = ButtonDefaults.buttonColors(containerColor = MoonGold),
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Default.KeyboardArrowUp, contentDescription = "", tint = CosmicBlack, size = 18.dp)
-                            Text(
-                                if (maxed) stringResource(R.string.max_level) else stringResource(R.string.upgrade_cost, upgradeCost),
-                                color = CosmicBlack,
-                                fontWeight = FontWeight.Bold,
-                                size = 10.sp
-                            )
-                        }
-                    }
-
-                    // Repair button
-                    Button(
-                        onClick = onRepair,
-                        enabled = canRepair,
-                        colors = ButtonDefaults.buttonColors(containerColor = CosmicTeal),
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Default.Build, contentDescription = "", tint = CosmicBlack, size = 18.dp)
-                            Text(stringResource(R.string.repair_cost), color = CosmicBlack, fontWeight = FontWeight.Bold, size = 10.sp)
-                        }
-                    }
+                    Icon(Icons.Default.KeyboardArrowUp, contentDescription = "", tint = CosmicBlack, size = 18.dp)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        if (maxed) stringResource(R.string.max_level) else stringResource(R.string.upgrade_cost, upgradeCost),
+                        color = CosmicBlack,
+                        fontWeight = FontWeight.Bold,
+                        size = 11.sp
+                    )
                 }
 
                 // Scrap Demolition button

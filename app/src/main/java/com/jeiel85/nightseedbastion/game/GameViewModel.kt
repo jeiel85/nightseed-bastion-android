@@ -1,6 +1,7 @@
 package com.jeiel85.nightseedbastion.game
 
 import android.app.Application
+import androidx.annotation.VisibleForTesting
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -15,6 +16,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.UUID
 import kotlin.random.Random
 
@@ -42,6 +45,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     )
     private val buildingsAdapter = moshi.adapter<Map<String, BuildingSaveModel?>>(buildingsMapType)
     private val stringListAdapter = moshi.adapter<List<String>>(Types.newParameterizedType(List::class.java, String::class.java))
+    private val runPhaseAdapter = moshi.adapter(RunPhaseSaveModel::class.java)
+
+    // Saves are serialized so a later snapshot can never be overwritten by an earlier
+    // one, and so "continue" always reads the state after every pending save.
+    private val saveMutex = Mutex()
 
     // UI States
     private val _currentScreen = MutableStateFlow(GameScreen.MAIN_MENU)
@@ -49,6 +57,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _accountState = MutableStateFlow(AccountStateEntity())
     val accountState: StateFlow<AccountStateEntity> = _accountState.asStateFlow()
+
+    // True while an unfinished run is stored, so the main menu can offer "continue"
+    // and ask before a new run overwrites it.
+    private val _hasSavedRun = MutableStateFlow(false)
+    val hasSavedRun: StateFlow<Boolean> = _hasSavedRun.asStateFlow()
 
     // Run-Specific States
     private val _currentNight = MutableStateFlow(1)
@@ -177,6 +190,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     // re-rolling bargains or stacking a second bargain in the same night.
     private var lastDuskNight = -1
 
+    // True from the moment a night is won until its dawn reward is chosen. Saved with
+    // the run so a process death on the reward screen comes back to the reward screen
+    // instead of replaying the night that was already won.
+    private var dawnRewardPending = false
+
     // True while the hosting Activity is stopped (backgrounded, screen off, call).
     // The ViewModel outlives onStop, so without this gate the night battle kept
     // simulating unseen and the player could come back to a lost run.
@@ -266,8 +284,58 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
         _activeBargains.value = bargainsList
 
-        lastDuskNight = -1
-        _currentScreen.value = GameScreen.DAY_BUILD
+        // Phase state: which night the dusk was rolled for, whether its bargain is
+        // spent, and whether a dawn reward is still waiting to be chosen.
+        val phase = readRunPhase(run.runLogJson)
+        if (phase.duskNight == run.currentNight) {
+            lastDuskNight = run.currentNight
+            _duskBargainOptions.value = phase.duskBargainIds.filter { it in BARGAIN_IDS }.map { getBargainById(it) }
+            _spentBargainThisDusk.value = phase.bargainTakenNight == run.currentNight
+        } else {
+            lastDuskNight = -1
+            _duskBargainOptions.value = emptyList()
+            _spentBargainThisDusk.value = false
+        }
+        // The wave itself is not saved; it is generated again at dusk. Clearing it also
+        // drops what is left of a wave from a night that was abandoned part-way.
+        _upcomingEnemies.value = emptyList()
+
+        _hasSavedRun.value = true
+        if (phase.dawnPendingNight == run.currentNight) {
+            dawnRewardPending = true
+            val savedOptions = phase.dawnRewardIds.mapNotNull { dawnRewardById(it) }
+            _dawnRewardOptions.value = savedOptions.ifEmpty { rollDawnRewards() }
+            _currentScreen.value = GameScreen.DAWN_REWARDS
+        } else {
+            dawnRewardPending = false
+            _currentScreen.value = GameScreen.DAY_BUILD
+        }
+    }
+
+    private fun readRunPhase(json: String): RunPhaseSaveModel {
+        // Saves from before v1.0.9 hold "[]" here; that (or any unreadable value)
+        // simply means no phase state was recorded.
+        return try {
+            runPhaseAdapter.fromJson(json) ?: RunPhaseSaveModel()
+        } catch (e: Exception) {
+            RunPhaseSaveModel()
+        }
+    }
+
+    /**
+     * Returns to the stored run from the main menu. Always reloads from the database:
+     * after abandoning a night the in-memory state holds that night's losses, while
+     * the save still holds the state the night started from.
+     */
+    fun continueRun() {
+        viewModelScope.launch {
+            val run = saveMutex.withLock { repository.getActiveRun() }
+            if (run != null && run.isRunActive) {
+                resumeRun(run)
+            } else {
+                _hasSavedRun.value = false
+            }
+        }
     }
 
     fun startNewRun() {
@@ -285,18 +353,35 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             _placedBuildings.value = emptyMap()
             _activeBargains.value = emptyList()
             lastDuskNight = -1
+            dawnRewardPending = false
+            _spentBargainThisDusk.value = false
+            _duskBargainOptions.value = emptyList()
+            _upcomingEnemies.value = emptyList()
 
             saveCurrentRunState(active = true)
+            _hasSavedRun.value = true
             _currentScreen.value = GameScreen.DAY_BUILD
         }
     }
 
-    private suspend fun saveCurrentRunState(active: Boolean) {
+    private suspend fun saveCurrentRunState(active: Boolean) = saveMutex.withLock {
         val saveMap = _placedBuildings.value.mapValues { (_, b) ->
             BuildingSaveModel(b.id, b.type.id, b.level, b.maxHp, b.currentHp)
         }
         val buildingsJson = buildingsAdapter.toJson(saveMap) ?: ""
         val bargainsJson = stringListAdapter.toJson(_activeBargains.value.map { it.id }) ?: ""
+
+        val night = _currentNight.value
+        val duskRolled = lastDuskNight == night
+        val phaseJson = runPhaseAdapter.toJson(
+            RunPhaseSaveModel(
+                duskNight = if (duskRolled) night else -1,
+                duskBargainIds = if (duskRolled) _duskBargainOptions.value.map { it.id } else emptyList(),
+                bargainTakenNight = if (duskRolled && _spentBargainThisDusk.value) night else -1,
+                dawnPendingNight = if (dawnRewardPending) night else -1,
+                dawnRewardIds = if (dawnRewardPending) _dawnRewardOptions.value.map { it.id } else emptyList()
+            )
+        ) ?: "[]"
 
         val entity = ActiveRunEntity(
             isRunActive = active,
@@ -309,7 +394,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             heroAtkBonus = _heroAtkBonus.value,
             towerRangeBonus = _towerRangeBonus.value,
             placedBuildingsJson = buildingsJson,
-            activeBargainsJson = bargainsJson
+            activeBargainsJson = bargainsJson,
+            runLogJson = phaseJson
         )
         repository.saveActiveRun(entity)
     }
@@ -349,32 +435,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val cost = b.getUpgradeCost()
         if (_moonshards.value >= cost) {
             _moonshards.value -= cost
-            b.level += 1
-            b.maxHp = b.getUpgradeHp()
-            b.currentHp = b.maxHp
+            // A new instance, not an in-place edit: the map would otherwise compare
+            // equal to the old one, the StateFlow would not emit, and the slot card
+            // would keep showing the old level.
+            val upgraded = b.copy(level = b.level + 1)
+            upgraded.maxHp = upgraded.getUpgradeHp()
+            upgraded.currentHp = upgraded.maxHp
 
             val updated = _placedBuildings.value.toMutableMap()
-            updated[key] = b
-            _placedBuildings.value = updated
-
-            viewModelScope.launch { saveCurrentRunState(active = true) }
-            return true
-        }
-        return false
-    }
-
-    fun repairBuilding(lane: PlayLane, pos: SlotPosition): Boolean {
-        val key = "${lane.name}_${pos.name}"
-        val b = _placedBuildings.value[key] ?: return false
-        if (b.currentHp >= b.maxHp) return false
-
-        val repairCost = 10
-        if (_moonshards.value >= repairCost) {
-            _moonshards.value -= repairCost
-            b.currentHp = b.maxHp
-
-            val updated = _placedBuildings.value.toMutableMap()
-            updated[key] = b
+            updated[key] = upgraded
             _placedBuildings.value = updated
 
             viewModelScope.launch { saveCurrentRunState(active = true) }
@@ -421,15 +490,23 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             // Pre-generate the upcoming wave's exact enemies for Dusk telemetry
             generateUpcomingEnemies()
 
-            // Generate 2 random bargains from our 4 available styles
-            val list = mutableListOf(
-                getBargainById("blood_mortar"),
-                getBargainById("hungry_walls"),
-                getBargainById("ashen_tithe"),
-                getBargainById("lantern_oath")
-            )
+            // Offer 2 random bargains. Run-long bargains already in force are left
+            // out: taking one again charged its cost a second time for no extra
+            // benefit. Ashen Tithe is a one-off trade, so it can always come back.
+            val inForce = _activeBargains.value.map { it.id }.toSet()
+            val list = BARGAIN_IDS
+                .filter { it == "ashen_tithe" || it !in inForce }
+                .map { getBargainById(it) }
+                .toMutableList()
             list.shuffle()
             _duskBargainOptions.value = list.take(2)
+
+            // Persist the roll so a process death cannot be used to re-roll the
+            // bargains or to take a second one in the same night.
+            viewModelScope.launch { saveCurrentRunState(active = true) }
+        } else if (_upcomingEnemies.value.isEmpty()) {
+            // Dusk for this night was restored from a save; the wave itself is not saved.
+            generateUpcomingEnemies()
         }
         _currentScreen.value = GameScreen.DUSK_OMEN
     }
@@ -443,9 +520,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (_spentBargainThisDusk.value) return
         _spentBargainThisDusk.value = true
 
-        val list = _activeBargains.value.toMutableList()
-        list.add(bargain)
-        _activeBargains.value = list
+        if (_activeBargains.value.none { it.id == bargain.id }) {
+            _activeBargains.value = _activeBargains.value + bargain
+        }
 
         // Apply immediate costs or benefits
         when (bargain.id) {
@@ -458,6 +535,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             "ashen_tithe" -> {
                 _moonshards.value += 50
                 _hope.value = maxOf(0, _hope.value - 15)
+            }
+            "lantern_oath" -> {
+                // The oath's elites join tonight's wave too, not only later nights.
+                _upcomingEnemies.value = _upcomingEnemies.value + List(OATH_ELITES_PER_NIGHT) { newOathElite() }
             }
         }
         viewModelScope.launch { saveCurrentRunState(active = true) }
@@ -518,6 +599,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Test seam: puts [enemies] on the field and runs [ticks] battle ticks synchronously. */
+    @VisibleForTesting
+    internal fun stepBattleForTest(enemies: List<EnemyInstance>, ticks: Int = 1, waveFullySpawned: Boolean = false) {
+        if (waveFullySpawned) enemiesSpawnedSoFar = totalEnemiesToSpawn
+        _battleEnemies.value = enemies
+        repeat(ticks) {
+            if (_currentScreen.value == GameScreen.NIGHT_BATTLE) runBattleTick()
+        }
+    }
+
     private fun runBattleTick() {
         val currentEnemies = _battleEnemies.value.toMutableList()
         val currentProj = _battleProjectiles.value.toMutableList()
@@ -563,10 +654,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         // 2. Ember brazier generator nearby
-        val heroNearBrazier = checkForNearBrazier(_battleHeroX.value, _battleHeroY.value)
-        if (heroNearBrazier) {
-            val brazierRate = if (hasLanternEater) 0.06f else 0.12f // cut in half by Lantern Eater
-            if (Random.nextFloat() < brazierRate) { // Ember regen nearby
+        val brazierLevel = nearbyBrazierLevel(_battleHeroX.value, _battleHeroY.value)
+        if (brazierLevel > 0) {
+            if (Random.nextFloat() < brazierEmberChance(brazierLevel, hasLanternEater)) { // Ember regen nearby
                 _ember.value = minOf(100, _ember.value + 1)
             }
         }
@@ -710,25 +800,30 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     val slowFactor = if (enemy.isSlowed) 0.5f else 1.0f
                     enemy.progress += enemy.speed * speedMod * slowFactor
 
-                    // Trap triggering at mid (progress ~ 40)
-                    if (enemy.progress >= 40f && enemy.progress <= 43f) {
-                        val trapKey = "${enemy.lane.name}_MID"
-                        val trap = _placedBuildings.value[trapKey]
-                        if (trap != null && trap.type == BuildingType.GRAVE_SNARE) {
-                        texts.add(FloatingText(s(R.string.float_snare_triggered), getLaneX(enemy.lane), 450f, 0xFF00FFCC))
-                            enemiesSnapshot.forEach { other ->
-                                if (other.lane == enemy.lane && other.progress in 30f..55f) {
-                                    other.currentHp -= 40
-                                    if (other.type != EnemyType.BONE_RUNNER) {
-                                        other.isSlowed = true
-                                        other.slowedTimer = 120
-                                    }
+                    // Trap triggering: a snare in any slot of this lane fires when an
+                    // enemy comes within 10 of it (it used to work in the mid slot only,
+                    // while the build list offered it for every slot).
+                    val snarePos = SlotPosition.entries.firstOrNull { pos ->
+                        val triggerAt = getPosProgress(pos) - 10f
+                        enemy.progress >= triggerAt && enemy.progress <= triggerAt + 3f &&
+                            _placedBuildings.value["${enemy.lane.name}_${pos.name}"]?.type == BuildingType.GRAVE_SNARE
+                    }
+                    if (snarePos != null) {
+                        val trapKey = "${enemy.lane.name}_${snarePos.name}"
+                        val blastCenter = getPosProgress(snarePos)
+                        texts.add(FloatingText(s(R.string.float_snare_triggered), getLaneX(enemy.lane), 50f + 700f * (enemy.progress / 100f), 0xFF00FFCC))
+                        enemiesSnapshot.forEach { other ->
+                            if (other.lane == enemy.lane && other.progress in (blastCenter - 20f)..(blastCenter + 5f)) {
+                                other.currentHp -= 40
+                                if (other.type != EnemyType.BONE_RUNNER) {
+                                    other.isSlowed = true
+                                    other.slowedTimer = 120
                                 }
                             }
-                            val updatedMap = _placedBuildings.value.toMutableMap()
-                            updatedMap.remove(trapKey)
-                            _placedBuildings.value = updatedMap
                         }
+                        val updatedMap = _placedBuildings.value.toMutableMap()
+                        updatedMap.remove(trapKey)
+                        _placedBuildings.value = updatedMap
                     }
 
                     // Hit core when progress >= 100
@@ -828,8 +923,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             if (dist < p.speed) {
                 // Collision!
                 var finalDmg = p.damage
-                // Warden's Mark 3x damage amplifier
-                if (_wardensMarkTimeLeft.value > 0 && tar.type.isBoss) {
+                // Warden's Mark 3x damage amplifier against elites and the boss
+                if (_wardensMarkTimeLeft.value > 0 && tar.type.isElite) {
                     finalDmg *= 3
                 }
                 // Blood mortar bargain multiplier
@@ -951,9 +1046,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _battleHeroTargetY.value = targetY.coerceIn(180f, 850f)
     }
 
+    /** Ember cost of Mooncut; Lantern Oath lowers skill costs by 30%. */
+    fun getMooncutCost(): Int = skillCost(15)
+
+    /** Ember cost of Warden's Mark; Lantern Oath lowers skill costs by 30%. */
+    fun getWardensMarkCost(): Int = skillCost(20)
+
+    private fun skillCost(base: Int): Int =
+        if (_activeBargains.value.any { it.id == "lantern_oath" }) base * 7 / 10 else base
+
     fun useSkillMooncut() {
-        if (_ember.value >= 15 && !_heroDowned.value) {
-            _ember.value -= 15
+        val cost = getMooncutCost()
+        if (_ember.value >= cost && !_heroDowned.value) {
+            _ember.value -= cost
             _heroDashing.value = true
             val activeLane = getLaneFromX(_battleHeroX.value)
 
@@ -995,8 +1100,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun useSkillWardensMark() {
-        if (_ember.value >= 20) {
-            _ember.value -= 20
+        val cost = getWardensMarkCost()
+        // The mark only amplifies tower damage against elites and the boss, so it is
+        // not cast (and costs nothing) while none of them is on the field.
+        val hasTarget = _battleEnemies.value.any { it.type.isElite && it.currentHp > 0 }
+        if (_ember.value >= cost && hasTarget) {
+            _ember.value -= cost
             _wardensMarkTimeLeft.value = 240 // 8 seconds of amplified towers on elites/bosses
             _combatFlash.value = _combatFlash.value + 1
             val texts = _floatingTexts.value.toMutableList()
@@ -1034,11 +1143,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 _accountState.value = updatedAccount
                 _runStatsSummary.value = s(R.string.run_victory_summary, hopeBonusText)
                 repository.clearActiveRun()
+                _hasSavedRun.value = false
                 _currentScreen.value = GameScreen.VICTORY_SCREEN
             } else {
-                // Normal Dusk completed, proceed to Reward Selection screen
+                // Buildings that survived the night are restored at dawn, so the Day
+                // screen shows the HP they will actually start the next night with.
+                _placedBuildings.value = _placedBuildings.value.mapValues { (_, b) -> b.copy(currentHp = b.maxHp) }
+                // Normal night completed: roll the rewards first so the save records
+                // that a reward is pending and which ones were offered.
+                _dawnRewardOptions.value = rollDawnRewards()
+                dawnRewardPending = true
                 saveCurrentRunState(active = true)
-                generateDawnRewards()
                 _currentScreen.value = GameScreen.DAWN_REWARDS
             }
         }
@@ -1062,6 +1177,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             _accountState.value = updatedAccount
             _runStatsSummary.value = s(R.string.run_loss_summary, reason, _currentNight.value, partialSeedAshReward, partialExpReward)
             repository.clearActiveRun()
+            _hasSavedRun.value = false
             _currentScreen.value = GameScreen.LOSS_SCREEN
         }
     }
@@ -1070,18 +1186,24 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     // DAWN REWARDS WORKER
     // -------------------------------------------------------------
 
-    private fun generateDawnRewards() {
-        val list = mutableListOf(
-            DawnRewardOption("shards_payout", s(R.string.reward_shards_payout), s(R.string.reward_shards_payout_desc)),
-            DawnRewardOption("core_reinforce", s(R.string.reward_core_reinforce), s(R.string.reward_core_reinforce_desc)),
-            DawnRewardOption("hero_training", s(R.string.reward_hero_training), s(R.string.reward_hero_training_desc)),
-            DawnRewardOption("tower_extension", s(R.string.reward_tower_extension), s(R.string.reward_tower_extension_desc))
-        )
-        list.shuffle()
-        _dawnRewardOptions.value = list.take(3)
+    private fun dawnRewardById(id: String): DawnRewardOption? = when (id) {
+        "shards_payout" -> DawnRewardOption(id, s(R.string.reward_shards_payout), s(R.string.reward_shards_payout_desc))
+        "core_reinforce" -> DawnRewardOption(id, s(R.string.reward_core_reinforce), s(R.string.reward_core_reinforce_desc))
+        "hero_training" -> DawnRewardOption(id, s(R.string.reward_hero_training), s(R.string.reward_hero_training_desc))
+        "tower_extension" -> DawnRewardOption(id, s(R.string.reward_tower_extension), s(R.string.reward_tower_extension_desc))
+        else -> null
     }
 
+    private fun rollDawnRewards(): List<DawnRewardOption> =
+        listOf("shards_payout", "core_reinforce", "hero_training", "tower_extension")
+            .shuffled()
+            .take(3)
+            .mapNotNull { dawnRewardById(it) }
+
     fun selectDawnReward(option: DawnRewardOption) {
+        // One reward per night: a second tap before the screen changes is ignored.
+        if (!dawnRewardPending) return
+        dawnRewardPending = false
         viewModelScope.launch {
             when (option.id) {
                 "shards_payout" -> _moonshards.value += 45
@@ -1192,10 +1314,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun getSpawnDelayTicks(): Int {
-        val isFast = _activeBargains.value.any { it.id == "lantern_oath" }
         val baseDelay = 120 - (_currentNight.value * 12)
-        return maxOf(50, if (isFast) (baseDelay * 0.7f).toInt() else baseDelay)
+        return maxOf(50, baseDelay)
     }
+
+    private fun newOathElite(): EnemyInstance = EnemyInstance(
+        id = UUID.randomUUID().toString(),
+        type = if (Random.nextFloat() < 0.5f) EnemyType.GRAVE_BRUTE else EnemyType.HEX_ARCHER,
+        lane = PlayLane.entries.random(),
+        progress = 0f
+    )
 
     private fun decideEnemyTypeToSpawn(): EnemyType {
         val night = _currentNight.value
@@ -1238,27 +1366,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private fun generateUpcomingEnemies() {
         val list = mutableListOf<EnemyInstance>()
         val total = 10 + (_currentNight.value * 6)
-        val hasLanternOath = _activeBargains.value.any { it.id == "lantern_oath" }
-        
-        // If Lantern Oath is active, add 3 extra elite hostiles to the pool
-        val finalTotal = if (hasLanternOath) total + 3 else total
-        
-        for (i in 0 until finalTotal) {
-            val lane = PlayLane.entries.random()
-            val type = if (hasLanternOath && i >= total) {
-                // Covenant extra elites
-                if (Random.nextFloat() < 0.5f) EnemyType.GRAVE_BRUTE else EnemyType.HEX_ARCHER
-            } else {
-                decideEnemyTypeForUpcoming(i, total)
-            }
+
+        for (i in 0 until total) {
             list.add(
                 EnemyInstance(
                     id = UUID.randomUUID().toString(),
-                    type = type,
-                    lane = lane,
+                    type = decideEnemyTypeForUpcoming(i, total),
+                    lane = PlayLane.entries.random(),
                     progress = 0f
                 )
             )
+        }
+        // While Lantern Oath is in force, 3 extra elites close every night's wave
+        if (_activeBargains.value.any { it.id == "lantern_oath" }) {
+            repeat(OATH_ELITES_PER_NIGHT) { list.add(newOathElite()) }
         }
         _upcomingEnemies.value = list
     }
@@ -1347,16 +1468,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         return null
     }
 
-    private fun checkForNearBrazier(x: Float, y: Float): Boolean {
+    /** Level of the strongest Ember Brazier within reach of (x, y); 0 when none is. */
+    private fun nearbyBrazierLevel(x: Float, y: Float): Int {
+        var best = 0
         _placedBuildings.value.forEach { (_, b) ->
             if (b.type == BuildingType.EMBER_BRAZIER) {
                 val bX = getLaneX(b.lane)
                 val bY = 800f * (getPosProgress(b.position) / 100f)
                 val dist = Math.hypot((bX - x).toDouble(), (bY - y).toDouble()).toFloat()
-                if (dist < 180f) return true
+                if (dist < 180f && b.level > best) best = b.level
             }
         }
-        return false
+        return best
     }
 
     private fun getBargainById(id: String): DuskBargain {
@@ -1373,8 +1496,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         gameLoopJob?.cancel()
     }
 
-    private companion object {
-        const val TAG = "GameViewModel"
+    companion object {
+        private const val TAG = "GameViewModel"
+        const val OATH_ELITES_PER_NIGHT = 3
+        val BARGAIN_IDS = listOf("blood_mortar", "hungry_walls", "ashen_tithe", "lantern_oath")
+
+        /**
+         * Chance per battle tick that the hero gains 1 Ember next to a brazier of
+         * [level]: 0.12 at level 1, +25% per extra level, halved by a Lantern Eater.
+         */
+        internal fun brazierEmberChance(level: Int, lanternEaterPresent: Boolean): Float {
+            val base = 0.12f * (1f + 0.25f * (level - 1))
+            return if (lanternEaterPresent) base / 2f else base
+        }
     }
 }
 
@@ -1385,4 +1519,14 @@ data class BuildingSaveModel(
     val level: Int,
     val maxHp: Int,
     val currentHp: Int
+)
+
+// Where in the day/dusk/night/dawn cycle a saved run stands. Stored as JSON in
+// ActiveRunEntity.runLogJson; every field has a default so older saves still load.
+data class RunPhaseSaveModel(
+    val duskNight: Int = -1,
+    val duskBargainIds: List<String> = emptyList(),
+    val bargainTakenNight: Int = -1,
+    val dawnPendingNight: Int = -1,
+    val dawnRewardIds: List<String> = emptyList()
 )

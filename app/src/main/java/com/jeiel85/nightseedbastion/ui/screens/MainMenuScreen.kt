@@ -54,6 +54,14 @@ fun MainMenuScreen(
     val account by viewModel.accountState.collectAsState()
     var showForge by remember { mutableStateOf(false) }
     var showCodex by remember { mutableStateOf(false) }
+    var showHowToPlay by remember { mutableStateOf(false) }
+    var showNewRunConfirm by remember { mutableStateOf(false) }
+    val hasSavedRun by viewModel.hasSavedRun.collectAsState()
+    val savedNight by viewModel.currentNight.collectAsState()
+    // Starting over erases the stored run, so ask first when there is one.
+    val onStartRun: () -> Unit = {
+        if (hasSavedRun) showNewRunConfirm = true else viewModel.startNewRun()
+    }
 
     // Back closes an open inline panel first; at the root menu it falls through
     // to the system (exits the app). The Codex AlertDialog handles back itself.
@@ -194,11 +202,20 @@ fun MainMenuScreen(
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
+                                if (hasSavedRun) {
+                                    PlayButton(
+                                        text = stringResource(R.string.continue_run, savedNight),
+                                        icon = Icons.Default.PlayArrow,
+                                        color = NeonAmber,
+                                        onClick = { viewModel.continueRun() },
+                                        modifier = Modifier.testTag("continue_run_button")
+                                    )
+                                }
                                 PlayButton(
                                     text = stringResource(R.string.start_defense_run),
-                                    icon = Icons.Default.PlayArrow,
-                                    color = NeonAmber,
-                                    onClick = { viewModel.startNewRun() },
+                                    icon = if (hasSavedRun) Icons.Default.Refresh else Icons.Default.PlayArrow,
+                                    color = if (hasSavedRun) Color.White.copy(alpha = 0.7f) else NeonAmber,
+                                    onClick = onStartRun,
                                     modifier = Modifier.testTag("start_run_button")
                                 )
                                 PlayButton(
@@ -215,6 +232,12 @@ fun MainMenuScreen(
                                     onClick = { showCodex = true },
                                     modifier = Modifier.testTag("codex_btn")
                                 )
+                                TextButton(
+                                    onClick = { showHowToPlay = true },
+                                    modifier = Modifier.testTag("how_to_play_btn")
+                                ) {
+                                    Text(stringResource(R.string.how_to_play), color = CosmicTeal, fontWeight = FontWeight.Bold, size = 12.sp)
+                                }
                                 ElevatedCard(
                                     colors = CardDefaults.elevatedCardColors(
                                         containerColor = DarkGreyBlue.copy(alpha = 0.8f)
@@ -321,14 +344,26 @@ fun MainMenuScreen(
                     )
                 }
 
-                // Main menu options
+                // Main menu options. Takes the space between the logo and the credit
+                // line and scrolls inside it, so the extra buttons still fit short screens.
                 AnimatedContent(
                     targetState = showForge,
                     transitionSpec = {
                         slideInHorizontally { it } + fadeIn() togetherWith slideOutHorizontally { -it } + fadeOut()
                     },
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(vertical = 12.dp),
                     label = "menuContent"
                 ) { isForge ->
+                  Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                  ) {
                     if (isForge) {
                         SeedAshForge(
                             viewModel = viewModel,
@@ -343,12 +378,22 @@ fun MainMenuScreen(
                             verticalArrangement = Arrangement.spacedBy(16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
+                            if (hasSavedRun) {
+                                PlayButton(
+                                    text = stringResource(R.string.continue_run, savedNight),
+                                    icon = Icons.Default.PlayArrow,
+                                    color = NeonAmber,
+                                    onClick = { viewModel.continueRun() },
+                                    modifier = Modifier.testTag("continue_run_button")
+                                )
+                            }
+
                             // Play Button
                             PlayButton(
                                 text = stringResource(R.string.start_defense_run),
-                                icon = Icons.Default.PlayArrow,
-                                color = NeonAmber,
-                                onClick = { viewModel.startNewRun() },
+                                icon = if (hasSavedRun) Icons.Default.Refresh else Icons.Default.PlayArrow,
+                                color = if (hasSavedRun) Color.White.copy(alpha = 0.7f) else NeonAmber,
+                                onClick = onStartRun,
                                 modifier = Modifier.testTag("start_run_button")
                             )
 
@@ -369,6 +414,13 @@ fun MainMenuScreen(
                                 onClick = { showCodex = true },
                                 modifier = Modifier.testTag("codex_btn")
                             )
+
+                            TextButton(
+                                onClick = { showHowToPlay = true },
+                                modifier = Modifier.testTag("how_to_play_btn")
+                            ) {
+                                Text(stringResource(R.string.how_to_play), color = CosmicTeal, fontWeight = FontWeight.Bold, size = 13.sp)
+                            }
 
                             // Info status Card
                             ElevatedCard(
@@ -419,6 +471,7 @@ fun MainMenuScreen(
                             }
                         }
                     }
+                  }
                 }
 
                 // Bottom brand credits
@@ -437,7 +490,64 @@ fun MainMenuScreen(
                 onDismiss = { showCodex = false }
             )
         }
+
+        if (showHowToPlay) {
+            HowToPlayDialog(onDismiss = { showHowToPlay = false })
+        }
+
+        if (showNewRunConfirm) {
+            AlertDialog(
+                onDismissRequest = { showNewRunConfirm = false },
+                containerColor = Color(0xFF161B2E),
+                title = { Text(stringResource(R.string.new_run_confirm_title), color = MoonGold, fontWeight = FontWeight.Bold, size = 18.sp) },
+                text = { Text(stringResource(R.string.new_run_confirm_desc, savedNight), color = Color.White.copy(alpha = 0.8f), size = 13.sp) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showNewRunConfirm = false
+                            viewModel.startNewRun()
+                        },
+                        modifier = Modifier.testTag("new_run_confirm_button")
+                    ) {
+                        Text(stringResource(R.string.new_run_confirm_yes), color = ShadowCrimson, fontWeight = FontWeight.Bold, size = 13.sp)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showNewRunConfirm = false }) {
+                        Text(stringResource(R.string.cancel), color = Color.White.copy(alpha = 0.6f), size = 13.sp)
+                    }
+                }
+            )
+        }
     }
+}
+
+@Composable
+fun HowToPlayDialog(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = DarkGreyBlue.copy(alpha = 0.98f),
+        title = { Text(stringResource(R.string.how_to_play), color = MoonGold, fontWeight = FontWeight.Bold, size = 18.sp) },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                Text(
+                    text = stringResource(R.string.how_to_play_body),
+                    color = Color.White.copy(alpha = 0.8f),
+                    size = 12.sp
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.close), color = CosmicTeal, fontWeight = FontWeight.Bold, size = 13.sp)
+            }
+        }
+    )
 }
 
 data class CodexEntry(
@@ -626,13 +736,15 @@ fun SeedAshForge(
             .fillMaxWidth()
             .border(1.dp, CosmicTeal.copy(alpha = 0.3f), RoundedCornerShape(20.dp))
     ) {
-        LazyColumn(
+        // A plain Column: both callers already scroll this panel, and a LazyColumn
+        // inside a vertically scrolling parent cannot be measured.
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item {
+            Column {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -664,7 +776,7 @@ fun SeedAshForge(
                 Spacer(modifier = Modifier.height(10.dp))
             }
 
-            item {
+            Column {
                 ForgeItemCard(
                     title = stringResource(R.string.upgrade_reinforced_stem),
                     description = stringResource(R.string.upgrade_reinforced_stem_desc),
@@ -675,7 +787,7 @@ fun SeedAshForge(
                 )
             }
 
-            item {
+            Column {
                 ForgeItemCard(
                     title = stringResource(R.string.upgrade_deep_roots),
                     description = stringResource(R.string.upgrade_deep_roots_desc),
@@ -686,7 +798,7 @@ fun SeedAshForge(
                 )
             }
 
-            item {
+            Column {
                 ForgeItemCard(
                     title = stringResource(R.string.upgrade_warden_edge),
                     description = stringResource(R.string.upgrade_warden_edge_desc),
@@ -697,7 +809,7 @@ fun SeedAshForge(
                 )
             }
 
-            item {
+            Column {
                 Spacer(modifier = Modifier.height(10.dp))
                 Button(
                     onClick = onBack,
