@@ -1,5 +1,27 @@
 # HISTORY.md
 
+## 2026-12-26
+
+- 작업: 완성도 점검 결함 수정, 이슈 #5(새벽 보상·황혼 중 프로세스 종료) 수정, v1.0.9 (vc12) 릴리스 준비
+- 변경 파일:
+  - `app/src/main/java/com/jeiel85/nightseedbastion/game/GameViewModel.kt`: `hasSavedRun`·`continueRun()`, 런 단계 상태(`RunPhaseSaveModel`)를 `runLogJson`에 저장·복원, 저장 직렬화(Mutex), 등불의 맹세 스킬 비용·당일 정예, 계약 후보 걸러내기, 표식 대상(정예+보스), 올가미 전 칸 작동, 화로 레벨 효과, 강화 시 새 인스턴스, 유료 수리 제거, 승리 시 건물 회복, 새벽 보상 중복 수령 방지
+  - `app/src/main/java/com/jeiel85/nightseedbastion/data/GameModels.kt`: `EnemyType.isElite`, 종 사당 최대 레벨 2 → 1, 영문 설명 상수
+  - `app/src/main/java/com/jeiel85/nightseedbastion/ui/screens/MainMenuScreen.kt`: 이어하기 버튼, 새 런 확인 창, 플레이 방법 창, 세로 메뉴 스크롤, 대장간 LazyColumn → Column
+  - `app/src/main/java/com/jeiel85/nightseedbastion/ui/screens/DayBuildScreen.kt`: 수리 버튼 제거
+  - `app/src/main/java/com/jeiel85/nightseedbastion/ui/screens/NightBattleScreen.kt`: 스킬 비용 표시, 표식 대상 없음 표시, 떠오르는 글자 배치, 첫째 밤 이동 안내
+  - `app/src/main/res/values/strings.xml`, `values-ko/strings.xml`: 문구·수치 수정, 새 문구(ko·en 같은 키)
+  - `app/src/test/java/com/jeiel85/nightseedbastion/CompletenessRulesTest.kt`: 규칙 시험 26건
+  - `app/build.gradle.kts`: versionName 1.0.8 → 1.0.9, versionCode 11 → 12
+  - `docs/release-notes/NightseedBastion-v1.0.9-vc12-release-notes.txt`: ko-KR·en-US 출시 노트
+  - `README.md`, `CHANGELOG.md`, `docs/11_DATA_SCHEMA.md`, `docs/13_BACKLOG.md`, `docs/20_DECISION_LOG.md`: v1.0.9 기록
+- 검증:
+  - 로컬: 가용 램 부족(약 0.4GB)으로 Gradle·에뮬레이터 미실행. 문자열 리소스는 ko·en 키 집합이 같고 XML로 읽히는지만 확인.
+  - CI: PR에서 실행(단위 시험 + assembleDebug).
+  - 생략한 검증: 실기기·에뮬레이터 확인 전부 — 메인 메뉴 배치·스크롤, 플레이 방법 창, 가로 화면 대장간, 떠오르는 글자 위치, 실제 프로세스 종료 뒤 복원, 바뀐 규칙의 체감 난이도.
+- 후속 작업:
+  - 태그 `v1.0.9` push(→ Play 비공개 테스트 alpha 업로드)는 이 작업에 포함하지 않음
+  - 남긴 것은 `docs/13_BACKLOG.md` P2-018~P2-020
+
 ## 2026-12-25
 
 - 작업: 런처 아이콘 교체, v1.0.8 (vc11) 릴리스 준비, 404 링크 수정

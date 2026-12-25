@@ -25,6 +25,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -78,6 +81,15 @@ fun NightBattleScreen(
 
     // Derived HUD readouts that only change occasionally (avoid per-tick churn)
     val enemyCount by remember { derivedStateOf { enemiesState.value.size } }
+    // Warden's Mark only affects elites and the boss; the button is off without one.
+    val markTargetPresent by remember {
+        derivedStateOf { enemiesState.value.any { it.type.isElite && it.currentHp > 0 } }
+    }
+    val activeBargains by viewModel.activeBargains.collectAsState()
+    val mooncutCost = remember(activeBargains) { viewModel.getMooncutCost() }
+    val markCost = remember(activeBargains) { viewModel.getWardensMarkCost() }
+    // Real pixel size of the arena, used to place floating combat text.
+    var arenaSize by remember { mutableStateOf(IntSize.Zero) }
     val heroHpInt by remember { derivedStateOf { heroHpState.value.toInt() } }
     val heroMaxHpInt by remember { derivedStateOf { heroMaxHpState.value.toInt() } }
     val heroHpFraction by remember {
@@ -482,7 +494,7 @@ fun NightBattleScreen(
                     // Skill 1: Mooncut
                     Button(
                         onClick = { viewModel.useSkillMooncut() },
-                        enabled = ember >= 15,
+                        enabled = ember >= mooncutCost,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = CosmicTeal,
                             contentColor = CosmicBlack,
@@ -496,14 +508,14 @@ fun NightBattleScreen(
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(stringResource(R.string.skill_mooncut), fontWeight = FontWeight.Bold, size = 11.sp)
-                            Text(stringResource(R.string.costs_ember, 15), size = 8.sp, fontWeight = FontWeight.Normal)
+                            Text(stringResource(R.string.costs_ember, mooncutCost), size = 8.sp, fontWeight = FontWeight.Normal)
                         }
                     }
 
                     // Skill 2: Warden's Mark
                     Button(
                         onClick = { viewModel.useSkillWardensMark() },
-                        enabled = ember >= 20,
+                        enabled = ember >= markCost && markTargetPresent,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFFD500F9),
                             contentColor = Color.White,
@@ -518,7 +530,11 @@ fun NightBattleScreen(
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(stringResource(R.string.skill_wardens_mark), fontWeight = FontWeight.Bold, size = 11.sp)
                             Text(
-                                if (wardensMarkActive > 0) stringResource(R.string.active_seconds, wardensMarkActive / 30) else stringResource(R.string.costs_ember, 20),
+                                when {
+                                    wardensMarkActive > 0 -> stringResource(R.string.active_seconds, wardensMarkActive / 30)
+                                    !markTargetPresent -> stringResource(R.string.mark_no_target)
+                                    else -> stringResource(R.string.costs_ember, markCost)
+                                },
                                 size = 8.sp,
                                 fontWeight = FontWeight.Normal
                             )
@@ -541,6 +557,7 @@ fun NightBattleScreen(
                 .clip(RoundedCornerShape(16.dp))
                 .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
                 .background(Color(0xFF0C0E17))
+                .onSizeChanged { arenaSize = it }
                 .pointerInput(Unit) {
                     detectTapGestures { offset ->
                         // Convert pixel tap coords -> the renderer's fixed 700x850 logical grid
@@ -797,10 +814,34 @@ fun NightBattleScreen(
                     color = Color(textVal.colorHex),
                     fontWeight = FontWeight.Bold,
                     size = 12.sp,
-                    modifier = Modifier.offset(
-                        x = (textVal.x / 700f * 360f).dp, // approximate scale layout
-                        y = (textVal.y / 850f * 480f).dp
-                    )
+                    // Battle coordinates live on a 700x850 logical grid; map them onto
+                    // the arena's real size (fixed dp drifted on tablets and landscape)
+                    // and centre the text on the point, kept inside the arena.
+                    modifier = Modifier.layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                        val cx = (textVal.x / 700f * arenaSize.width).toInt()
+                        val cy = (textVal.y / 850f * arenaSize.height).toInt()
+                        val left = (cx - placeable.width / 2)
+                            .coerceIn(0, maxOf(0, arenaSize.width - placeable.width))
+                        val top = (cy - placeable.height / 2)
+                            .coerceIn(0, maxOf(0, arenaSize.height - placeable.height))
+                        layout(0, 0) { placeable.place(left, top) }
+                    }
+                )
+            }
+
+            // First-night hint: nothing else on screen says the Warden is moved by tapping.
+            if (currentNight == 1 && !heroDowned) {
+                Text(
+                    text = stringResource(R.string.battle_move_hint),
+                    color = Color.White.copy(alpha = 0.75f),
+                    size = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 8.dp)
+                        .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
                 )
             }
 

@@ -1,0 +1,6 @@
+<ko-KR>
+나이트시드 배스천 v1.0.9 - 메인 메뉴에 이어하기와 플레이 방법을 넣었고, 새 작전을 시작하기 전에 저장된 작전을 지울지 묻습니다. 새벽 보상이나 황혼에서 앱이 종료돼도 진행이 유지됩니다. 등불의 맹세가 스킬 잿불 소모를 30% 줄이고, 파수자의 표식이 정예에게도 적용되며, 무덤 올가미가 모든 칸에서 작동합니다. 잿불 화로 강화가 효과를 내고, 쓸모없던 유료 건물 수리를 없앴습니다. 설명과 수치를 실제 동작에 맞췄습니다.
+</ko-KR>
+<en-US>
+Nightseed Bastion v1.0.9 - The main menu now has Continue and How to Play, and asks before a new run erases a saved one. Progress is kept if the app closes on the dawn reward or at dusk. Lantern Oath now cuts skill Ember costs by 30%, Warden's Mark also works on elites, and Grave Snare works in every slot. Ember Brazier upgrades now have an effect, and the pointless paid building repair is gone. Descriptions and numbers now match what the game does.
+</en-US>

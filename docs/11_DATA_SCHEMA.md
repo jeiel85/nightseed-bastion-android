@@ -86,6 +86,16 @@ All gameplay data should be JSON-first where practical.
 }
 ```
 
+## Android Save (Room, schema version 1)
+
+The Android app stores its state in Room database `nightseed_bastion_db`, tables `account_state` and `active_run` (`data/GameModels.kt`). The JSON document above is the earlier design and is not used by the Android app.
+
+`active_run` JSON columns:
+
+- `placedBuildingsJson`: map of `"<LANE>_<POSITION>"` to `{id, typeId, level, maxHp, currentHp}`.
+- `activeBargainsJson`: list of bargain ids in force for the run.
+- `runLogJson`: since v1.0.9 the run's phase state, `{duskNight, duskBargainIds, bargainTakenNight, dawnPendingNight, dawnRewardIds}`. A night number of `-1`, a night other than `currentNight`, `"[]"` (every save before v1.0.9) or an unreadable value all mean "no phase state".
+
 ## Migration Policy
 
 When save schema changes:

@@ -3,9 +3,15 @@
     <string name="brand_nightseed">나이트시드</string>
     <string name="brand_bastion">배스천</string>
     <string name="tagline">전술 로그라이트 모바일 거점 방어</string>
-    <string name="version_credit">v%1$s - AI Studio 제공</string>
+    <string name="version_credit">v%1$s</string>
 
     <string name="start_defense_run">방어 작전 시작</string>
+    <string name="continue_run">이어하기 (%1$d번째 밤)</string>
+    <string name="new_run_confirm_title">새 작전을 시작할까요?</string>
+    <string name="new_run_confirm_desc">진행 중인 작전(%1$d번째 밤)이 지워집니다. 되돌릴 수 없습니다.</string>
+    <string name="new_run_confirm_yes">새로 시작</string>
+    <string name="how_to_play">플레이 방법</string>
+    <string name="how_to_play_body">배스천 코어를 7일 밤 동안 지키세요. 코어 HP가 0이 되면 작전이 끝납니다.\n\n낮 — 빈 칸을 눌러 구조물을 짓습니다. 구조물을 누르면 강화하거나 철거할 수 있고, 코어 카드를 누르면 코어를 수리합니다. 밤을 버틴 구조물은 새벽에 회복되지만, 파괴된 구조물과 발동한 올가미는 사라집니다.\n\n황혼 — 징조를 읽고 계약을 하나까지 받을 수 있습니다. 계약은 작전이 끝날 때까지 이어지며, 잿빛 십일조만 한 번의 거래로 끝납니다.\n\n밤 — 방어탑·장벽·올가미는 스스로 작동합니다. 전장을 탭하면 파수자가 그곳으로 이동해 같은 경로의 가장 가까운 적을 공격합니다. 적을 처치하거나 잿불 화로 근처에 서 있으면 잿불이 모입니다. 월광참(잿불 15)은 같은 경로의 가까운 적을 베고 기절시킵니다. 파수자의 표식(잿불 20)은 8초 동안 정예(랜턴 이터·그레이브 브루트·헥스 아처)와 보스에게 주는 방어탑 피해를 3배로 만듭니다.\n\n새벽 — 보상 하나를 고릅니다. 월광 우물이 파편을 생산하고, 희망이 50보다 높으면 파편을 더 받습니다(낮으면 줄어듭니다).</string>
     <string name="seed_ash_forge">씨앗재 제련소</string>
     <string name="codex_archive">코덱스 기록보관소</string>
     <string name="archive_records">작전 기록</string>
@@ -39,15 +45,15 @@
     <string name="building_bastion_core">배스천 코어</string>
     <string name="building_bastion_core_desc">나이트시드의 생명핵입니다. 파괴되면 방어전은 실패합니다.</string>
     <string name="building_moonwell">월광 우물</string>
-    <string name="building_moonwell_desc">경제 거점입니다. 새벽마다 월광석 파편 +25를 생성합니다.</string>
+    <string name="building_moonwell_desc">경제 거점입니다. 새벽마다 레벨당 월광석 파편 +20을 생성합니다.</string>
     <string name="building_watchtower">감시탑</string>
-    <string name="building_watchtower_desc">단일 대상을 안정적으로 요격하는 방어탑입니다. 투사체로 15 피해를 줍니다.</string>
+    <string name="building_watchtower_desc">단일 대상을 안정적으로 요격하는 방어탑입니다. 투사체로 16 피해를 줍니다(레벨당 +4).</string>
     <string name="building_ember_brazier">잿불 화로</string>
-    <string name="building_ember_brazier_desc">스킬 지원 구조물입니다. 영웅이 근처에 있으면 스킬 충전 속도가 50% 증가합니다.</string>
+    <string name="building_ember_brazier_desc">스킬 지원 구조물입니다. 영웅이 근처에 서 있으면 잿불이 차오르며, 레벨이 높을수록 빨라집니다.</string>
     <string name="building_thorn_wall">가시 장벽</string>
     <string name="building_thorn_wall_desc">내구도가 높은 견고한 바리케이드입니다. 적의 진군을 막아냅니다.</string>
     <string name="building_grave_snare">묘지 올가미</string>
-    <string name="building_grave_snare_desc">발동 시 적을 둔화시키고 폭발해 40 피해를 주는 함정입니다.</string>
+    <string name="building_grave_snare_desc">어느 칸에나 놓을 수 있는 일회용 함정입니다. 적이 닿으면 둔화시키고 폭발해 40 피해를 줍니다.</string>
     <string name="building_bell_shrine">종의 성소</string>
     <string name="building_bell_shrine_desc">황혼의 징조를 해독해 적의 정확한 수와 종류를 드러내는 탐지 성소입니다.</string>
 
@@ -56,7 +62,7 @@
     <string name="enemy_bone_runner">본 러너</string>
     <string name="enemy_bone_runner_desc">극도로 민첩한 그림자입니다. 함정의 둔화 효과를 무시합니다.</string>
     <string name="enemy_lantern_eater">랜턴 이터</string>
-    <string name="enemy_lantern_eater_desc">빛을 빨아먹는 마물입니다. 오라로 스킬 회복 속도를 절반으로 떨어뜨립니다.</string>
+    <string name="enemy_lantern_eater_desc">빛을 빨아먹는 마물입니다. 잿불을 흡수하고 화로에서 얻는 잿불을 절반으로 떨어뜨립니다.</string>
     <string name="enemy_grave_brute">그레이브 브루트</string>
     <string name="enemy_grave_brute_desc">막대한 체력을 가진 괴물 탱커입니다. 방어벽을 먼저 짓밟습니다.</string>
     <string name="enemy_hex_archer">헥스 아처</string>
@@ -73,19 +79,19 @@
 
     <string name="codex_bastion_core_desc">나이트시드의 생명핵입니다. 어떤 대가를 치르더라도 지켜야 합니다. HP가 0이 되면 작전은 실패합니다.</string>
     <string name="codex_huskling_desc">흔한 해골 무리입니다. 단순한 보병형 잡졸이지만 수가 쌓이면 치명적입니다.</string>
-    <string name="codex_moonwell_desc">새벽마다 월광석 파편 +20을 생성해 요새 경제를 확장합니다. 최우선 구조물입니다.</string>
+    <string name="codex_moonwell_desc">새벽마다 레벨당 월광석 파편 +20을 생성해 요새 경제를 확장합니다. 최우선 구조물입니다.</string>
     <string name="codex_watchtower_desc">믿음직한 단일 대상 방어탑입니다. 가까운 적에게 빛나는 마법 투사체를 발사합니다.</string>
     <string name="codex_thorn_wall_desc">내구도가 높은 중장벽입니다. 본 러너와 무리의 돌파를 막는 핵심 방어선입니다.</string>
     <string name="codex_bone_runner_desc">매우 빠른 그림자입니다. 올가미 함정의 둔화를 무시하고 장벽을 위협합니다.</string>
-    <string name="codex_ember_brazier_desc">특화 지원 구조물입니다. 근처에 서 있으면 영웅의 스킬 충전이 두 배 빨라집니다.</string>
-    <string name="codex_lantern_eater_desc">기묘하게 빛나는 마물입니다. 스킬 회복을 절반으로 낮추고 잿불을 지속적으로 흡수합니다.</string>
-    <string name="codex_grave_snare_desc">숨겨진 지면 함정입니다. 적이 밟으면 둔화시키고 큰 폭발을 일으킵니다.</string>
+    <string name="codex_ember_brazier_desc">특화 지원 구조물입니다. 근처에 서 있으면 영웅의 잿불이 차오르고, 레벨마다 25%씩 빨라집니다.</string>
+    <string name="codex_lantern_eater_desc">기묘하게 빛나는 마물입니다. 화로에서 얻는 잿불을 절반으로 낮추고 잿불을 지속적으로 흡수합니다.</string>
+    <string name="codex_grave_snare_desc">숨겨진 일회용 지면 함정입니다. 어느 칸에서나 작동하며, 적이 닿으면 둔화시키고 큰 폭발을 일으킵니다.</string>
     <string name="codex_grave_brute_desc">압도적인 체력을 가진 거대한 탱커입니다. 방어벽 파괴를 우선합니다.</string>
     <string name="codex_bell_shrine_desc">탐지용 성소입니다. 황혼에 경로별 적 종류와 수를 정확히 해독해 방어 계획을 돕습니다.</string>
     <string name="codex_hex_archer_desc">위험한 원거리 저격수입니다. 안전거리에서 구조물에 어둠의 투사체를 발사합니다.</string>
     <string name="codex_nightseed_herald_desc">타락의 거대한 전령입니다. 경로 사이를 무작위로 뒤틀어 이동하고 뿌리로 방어탑을 묶어 무력화합니다.</string>
 
-    <string name="nights_survived">버틴 밤: %1$d / 6</string>
+    <string name="nights_survived">버틴 밤: %1$d / 7</string>
     <string name="day_build">낮 건설</string>
     <string name="day_phase_build">낮 단계 건설</string>
     <string name="exit">나가기</string>
@@ -106,10 +112,9 @@
     <string name="building_level">%1$s (%2$d레벨)</string>
     <string name="building_level_full">%1$s (%2$d레벨)</string>
     <string name="vitality_durability">내구도: HP %1$d / %2$d</string>
-    <string name="manage_building_desc">월광석 파편을 사용해 방어선을 강화하거나 철거해 자원을 회수합니다.</string>
+    <string name="manage_building_desc">월광석 파편을 사용해 방어선을 강화하거나 철거해 자원 일부를 회수합니다. 밤을 버틴 구조물은 새벽에 HP가 모두 회복됩니다.</string>
     <string name="max_level">최대 레벨</string>
     <string name="upgrade_cost">강화 (%1$d G)</string>
-    <string name="repair_cost">수리 (10 G)</string>
     <string name="demolish_refund">철거 (회수: 파편 +%1$d)</string>
     <string name="core_retrofit_title">배스천 코어 긴급 보강</string>
     <string name="core_retrofit_desc">월광석 파편 25개를 사용해 긴급 보강을 수행하고 코어 HP를 즉시 40 회복할까요?</string>
@@ -134,21 +139,21 @@
     <string name="accept_covenant">계약 수락</string>
 
     <string name="bargain_blood_mortar">피의 박격</string>
-    <string name="bargain_blood_mortar_desc">오늘 밤 방어탑 피해량이 크게 증가합니다.</string>
+    <string name="bargain_blood_mortar_desc">이번 작전이 끝날 때까지 방어탑 피해량이 크게 증가합니다.</string>
     <string name="bargain_blood_mortar_benefit">방어탑 피해 +35%</string>
-    <string name="bargain_blood_mortar_cost">코어 최대 HP가 영구히 15 감소</string>
+    <string name="bargain_blood_mortar_cost">코어 최대 HP 15 감소</string>
     <string name="bargain_hungry_walls">굶주린 장벽</string>
-    <string name="bargain_hungry_walls_desc">방어벽이 천천히 자가 수복합니다.</string>
-    <string name="bargain_hungry_walls_benefit">장벽 초당 HP 4 재생</string>
-    <string name="bargain_hungry_walls_cost">적 출현 속도 +25%</string>
+    <string name="bargain_hungry_walls_desc">이번 작전이 끝날 때까지 전투 중 가시 장벽이 천천히 자가 수복합니다.</string>
+    <string name="bargain_hungry_walls_benefit">장벽 초당 HP 약 5 재생</string>
+    <string name="bargain_hungry_walls_cost">적 이동 속도 +25%</string>
     <string name="bargain_ashen_tithe">잿빛 십일조</string>
     <string name="bargain_ashen_tithe_desc">미래의 몫을 당겨 오늘의 방어선을 세웁니다.</string>
     <string name="bargain_ashen_tithe_benefit">월광석 파편 50 즉시 획득</string>
     <string name="bargain_ashen_tithe_cost">희망 15 즉시 상실</string>
     <string name="bargain_lantern_oath">등불의 맹세</string>
-    <string name="bargain_lantern_oath_desc">등불을 점화해 스킬 충전을 앞당깁니다.</string>
-    <string name="bargain_lantern_oath_benefit">스킬 재사용 대기 30% 감소</string>
-    <string name="bargain_lantern_oath_cost">정예 웨이브 즉시 소환</string>
+    <string name="bargain_lantern_oath_desc">등불을 밝혀 스킬 비용을 낮추지만, 오늘 밤부터 매일 밤 정예가 몰려옵니다.</string>
+    <string name="bargain_lantern_oath_benefit">스킬 잿불 소모 30% 감소</string>
+    <string name="bargain_lantern_oath_cost">매일 밤 정예 3체 추가</string>
 
     <string name="dawn_rose">월광 우물 배스천에 새벽이 밝았습니다</string>
     <string name="choose_dawn_reward">새벽 보상 선택</string>
@@ -162,7 +167,7 @@
     <string name="reward_hero_training">성휘 강화</string>
     <string name="reward_hero_training_desc">이번 작전 동안 영웅 공격 피해 배율을 영구히 +20% 증가시킵니다.</string>
     <string name="reward_tower_extension">등대 확장</string>
-    <string name="reward_tower_extension_desc">방어탑 사거리를 +15픽셀 증가시킵니다.</string>
+    <string name="reward_tower_extension_desc">방어탑 사거리를 15 늘립니다(기본 사거리 35).</string>
     <string name="free">무료</string>
 
     <string name="night_battle_title">%1$d번째 밤, 연합 교전</string>
@@ -174,6 +179,8 @@
     <string name="scrapped_gold">회수 자원: %1$d G</string>
     <string name="skill_mooncut">월광참</string>
     <string name="skill_wardens_mark">파수자의 표식</string>
+    <string name="mark_no_target">정예 없음</string>
+    <string name="battle_move_hint">전장을 탭하면 파수자가 이동합니다</string>
     <string name="costs_ember">잿불 %1$d 소모</string>
     <string name="active_seconds">활성 (%1$d초)</string>
     <string name="hero_health">파수자 체력: %1$d / %2$d</string>

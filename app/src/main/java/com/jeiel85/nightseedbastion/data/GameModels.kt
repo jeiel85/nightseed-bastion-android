@@ -25,12 +25,12 @@ enum class BuildingType(
     val isCore: Boolean = false
 ) {
     BASTION_CORE("bastion_core", "Bastion Core", "The life force of the Nightseed. If destroyed, the defense fails.", 0, 1, 100, true),
-    MOONWELL("moonwell", "Moonwell", "Economy center. Generates +25 Moonshards at dawn.", 30, 3, 80),
-    WATCHTOWER("watchtower", "Watchtower", "Defensive tower. Shoots projectiles dealing 15 single-target damage.", 25, 3, 100),
-    EMBER_BRAZIER("ember_brazier", "Ember Brazier", "Skill support. Hero near this charges skills 50% faster.", 20, 3, 110),
+    MOONWELL("moonwell", "Moonwell", "Economy center. Generates +20 Moonshards per level at dawn.", 30, 3, 80),
+    WATCHTOWER("watchtower", "Watchtower", "Defensive tower. Shoots projectiles dealing 16 single-target damage (+4 per level).", 25, 3, 100),
+    EMBER_BRAZIER("ember_brazier", "Ember Brazier", "Skill support. Hero standing nearby gains Ember over time, faster per level.", 20, 3, 110),
     THORN_WALL("thorn_wall", "Thorn Wall", "Robust barricade. Blocks enemy movement with high durability.", 15, 3, 220),
-    GRAVE_SNARE("grave_snare", "Grave Snare", "Trap. Slows and explodes dealing 40 damage when triggered.", 15, 1, 40),
-    BELL_SHRINE("bell_shrine", "Bell Shrine", "Utility detector. Reveals precise dusk omen enemy numbers.", 20, 2, 70);
+    GRAVE_SNARE("grave_snare", "Grave Snare", "Single-use trap. Slows and explodes dealing 40 damage when triggered.", 15, 1, 40),
+    BELL_SHRINE("bell_shrine", "Bell Shrine", "Utility detector. Reveals precise dusk omen enemy numbers.", 20, 1, 70);
 
     companion object {
         fun fromId(id: String): BuildingType = entries.find { it.id == id } ?: WATCHTOWER
@@ -62,10 +62,14 @@ enum class EnemyType(
 ) {
     HUSKLING("huskling", "Huskling", "The common skeletal swarm. Reliable marching fodder.", 30, 3, 0.45f, 2),
     BONE_RUNNER("bone_runner", "Bone Runner", "Extremely agile shade. Bypasses traps' slowing effects.", 20, 2, 0.85f, 3),
-    LANTERN_EATER("lantern_eater", "Lantern Eater", "Glow-draining fiend. Emits an aura that cuts skill recovery in half.", 50, 4, 0.4f, 4),
+    LANTERN_EATER("lantern_eater", "Lantern Eater", "Glow-draining fiend. Drains Ember and halves Ember gained from braziers.", 50, 4, 0.4f, 4),
     GRAVE_BRUTE("grave_brute", "Grave Brute", "Monstrous tank. Crushes defensive walls before proceeding.", 120, 12, 0.25f, 6),
     HEX_ARCHER("hex_archer", "Hex Archer", "Speaks death from range. Fires dark arrows onto nearby defenses.", 40, 5, 0.35f, 4),
     NIGHTSEED_HERALD("nightseed_herald", "Nightseed Herald", "Looming Harbinger of Corruption. Summons roots to disable towers.", 600, 25, 0.20f, 25, true);
+
+    /** Elites and the boss are the targets Warden's Mark amplifies tower damage against. */
+    val isElite: Boolean
+        get() = isBoss || this == LANTERN_EATER || this == GRAVE_BRUTE || this == HEX_ARCHER
 
     companion object {
         fun fromId(id: String): EnemyType = entries.find { it.id == id } ?: HUSKLING
@@ -147,5 +151,9 @@ data class ActiveRunEntity(
     val towerRangeBonus: Float = 0f,
     val placedBuildingsJson: String = "", // Map of Lane+SlotPosition -> BuildingInstance data
     val activeBargainsJson: String = "[]", // List of IDs of bargains accepted
+    // Holds the run's phase state as a JSON object (RunPhaseSaveModel: dusk rolled /
+    // bargain taken / dawn reward pending). Saves written before v1.0.9 contain "[]",
+    // which reads back as "no phase state". Reusing this column keeps the Room schema
+    // at version 1, so no migration is involved.
     val runLogJson: String = "[]"
 )

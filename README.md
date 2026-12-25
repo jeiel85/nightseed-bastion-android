@@ -37,7 +37,7 @@
 ---
 
 > ### 📌 현재 상태 / Current status (2026-12)
-> 이 저장소의 **실제 제품 구현은 Android 네이티브 앱**입니다 — Kotlin + Jetpack Compose, 소스는 [`app/`](app/), 빌드는 Gradle. 현재 버전은 **v1.0.8 (vc11)** 이고, Play Console 비공개 테스트(alpha) 트랙으로 배포합니다.
+> 이 저장소의 **실제 제품 구현은 Android 네이티브 앱**입니다 — Kotlin + Jetpack Compose, 소스는 [`app/`](app/), 빌드는 Gradle. 현재 버전은 **v1.0.9 (vc12)** 이고, Play Console 비공개 테스트(alpha) 트랙으로 배포합니다.
 >
 > 함께 보존된 **Godot 4.x 프로젝트**([`project.godot`](project.godot), [`scenes/`](scenes), [`scripts/*.gd`](scripts))와 설계 문서([`docs/00_START_HERE.md`](docs/00_START_HERE.md) ~ `docs/20_*`)는 **초기 프리프로덕션 계획 자료**입니다. 과거엔 Godot 구현으로 계획했으나 **현재 빌드·출시는 Android 네이티브 기준**이며, 설계 의도를 남겨두기 위해 함께 둡니다.
 >
@@ -59,7 +59,7 @@
 | 2차 플랫폼 | iOS (안드로이드 파이프라인 안정화 후) |
 | 1차 언어 | 한국어 |
 | 2차 언어 | English |
-| 현재 단계 | Android 네이티브 구현 진행 중 · Play Console 비공개 테스트(alpha) · v1.0.8 (vc11) |
+| 현재 단계 | Android 네이티브 구현 진행 중 · Play Console 비공개 테스트(alpha) · v1.0.9 (vc12) |
 
 ---
 
