@@ -103,10 +103,11 @@ Status: Accepted
 Decision:
 
 - Replace the launcher icon with a redrawn emblem (a purple keep with the Nightseed crystal in its gate) on a flat `#1A0833` ground: `@drawable/ic_launcher_art` over `@color/ic_launcher_art_bg`, with the legacy `mipmap-*` bitmaps redrawn from the same layer. Source art is kept in `art/`.
-- Leave the `<monochrome>` layer on the old `ic_launcher_foreground.png` for now (tracked as P2-016).
+- Give the themed icon its own `<monochrome>` layer, `@drawable/ic_launcher_mono`: the tower's outline taken from the same art at the same placement, with the doorway, the windows and the shadow under the battlements cut out and the crystal left standing in the doorway. The old `ic_launcher_foreground.png` is removed.
 
 Reason:
 
 - The old icon was a detailed painting that blurred at launcher sizes, and it was pre-cropped to a circle, which doubled up with the launcher and store masks (2026-12-25 Play audit).
+- That same round-cropped painting was also the monochrome layer. A themed icon is tinted from alpha alone, so it showed a plain disc.
 
 Status: Accepted

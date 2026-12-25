@@ -5,7 +5,9 @@
 - 작업: 런처 아이콘 교체, v1.0.8 (vc11) 릴리스 준비, 404 링크 수정
 - 변경 파일:
   - `app/src/main/res/drawable-nodpi/ic_launcher_art.webp`, `app/src/main/res/values/ic_launcher_art.xml`: 새 적응형 아이콘 전경(432px)과 배경색 `#1A0833`
-  - `app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`, `ic_launcher_round.xml`: 배경·전경을 새 리소스로 연결(`<monochrome>`은 기존 `ic_launcher_foreground` 그대로)
+  - `app/src/main/res/drawable-nodpi/ic_launcher_mono.webp`: 테마 아이콘용 단색 레이어(432px, 알파만 쓰임). 새 그림의 성탑 윤곽에서 문·창·흉벽 아래 그림자를 파내고 문 안의 결정은 남김. 위치와 크기는 전경 레이어와 같음
+  - `app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`, `ic_launcher_round.xml`: 배경·전경·`<monochrome>`을 새 리소스로 연결
+  - `app/src/main/res/drawable/ic_launcher_foreground.png`: 삭제(원형으로 잘린 옛 그림. 단색 레이어로도 쓰여 테마 아이콘이 단색 원으로 보였음)
   - `app/src/main/res/mipmap-*/ic_launcher.webp`, `ic_launcher_round.webp`: 구형 런처용 비트맵 10개를 기존 크기대로 다시 그림
   - `app/src/main/res/values/colors.xml`: 쓰는 곳이 없어진 `ic_launcher_background` 색 제거
   - `art/icon-1024.png`, `art/icon-512.png`: 아이콘 원본
@@ -15,12 +17,11 @@
   - `README.md`, `docs/PLAY_CONSOLE_FIRST_REGISTRATION.md`: 404였던 랜딩·개인정보처리방침 주소를 현재 주소로 고침, README 버전·Play 트랙 표기 갱신
   - `CHANGELOG.md`, `docs/13_BACKLOG.md`, `docs/20_DECISION_LOG.md`: v1.0.8 기록
 - 검증:
-  - 로컬: 고친 주소(`jeiel85.github.io/nightseed-bastion-android/`, `…/privacy.html`)가 200인지 확인. 출시 노트 길이 ko-KR 199자·en-US 368자(500자 이하). Gradle 미실행.
+  - 로컬: 고친 주소(`jeiel85.github.io/nightseed-bastion-android/`, `…/privacy.html`)가 200인지 확인. 출시 노트 길이 ko-KR 199자·en-US 368자(500자 이하). 단색 레이어는 알파가 가장자리 픽셀 말고는 0 아니면 255이고, 중심에서 가장 먼 픽셀이 119px로 안전 영역(132px) 안인지 확인. Gradle 미실행.
   - CI: PR에서 실행.
-  - 생략한 검증: 실기기·에뮬레이터에서 아이콘 확인.
+  - 생략한 검증: 실기기·에뮬레이터에서 아이콘·테마 아이콘 확인.
 - 후속 작업:
   - 태그 `v1.0.8` push(→ Play 비공개 테스트 alpha 업로드)는 이 작업에 포함하지 않음
-  - `<monochrome>` 레이어가 옛 `ic_launcher_foreground.png`(원형으로 잘린 그림)라 테마 아이콘이 단색 원으로 보임 — 전용 단색 그림 필요(P2-016)
   - `docs/store-assets/`·`store_assets/`의 스토어 등록용 아이콘·그래픽은 그대로 둠
 
 ## 2026-12-03
