@@ -1,0 +1,6 @@
+<ko-KR>
+나이트시드 배스천 v1.0.8 - 앱 아이콘을 새로 그렸습니다. 통화·화면 꺼짐·앱 전환으로 앱이 백그라운드로 가면 밤 전투가 멈추고, 돌아오면 이어서 진행됩니다. 밤 7 보스(Nightseed Herald)의 뿌리 공격으로 코어 HP가 0이 되면 바로 패배로 처리합니다. 이어하기에서 저장된 건물 칸 하나가 잘못돼 있어도 나머지 건물은 그대로 복원됩니다.
+</ko-KR>
+<en-US>
+Nightseed Bastion v1.0.8 - New app icon. Night battles now pause when the app goes to the background (a call, screen off, switching apps) and continue when you return. If the Nightseed Herald's root attack on Night 7 brings the core to 0 HP, the run now ends in defeat right away. When you resume a run, one bad saved building slot no longer wipes the other buildings.
+</en-US>

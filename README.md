@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://jeiel85.github.io/nightseed-bastion-preproduction/">🌐 Landing Site</a> ·
+  <a href="https://jeiel85.github.io/nightseed-bastion-android/">🌐 Landing Site</a> ·
   <a href="https://play.google.com/store/apps/details?id=com.jeiel85.nightseedbastion">▶️ Play Store</a> ·
   <a href="docs/00_START_HERE.md">🚀 Start Here</a> ·
   <a href="docs/02_GAME_DESIGN_DOCUMENT.md">📘 Game Design Doc</a> ·
@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="https://play.google.com/store/apps/details?id=com.jeiel85.nightseedbastion">
-    <img src="https://img.shields.io/badge/Google%20Play-Internal%20Testing-3DDC84?logo=google-play&logoColor=white" alt="Google Play status" />
+    <img src="https://img.shields.io/badge/Google%20Play-Closed%20Testing-3DDC84?logo=google-play&logoColor=white" alt="Google Play status" />
   </a>
   <img src="https://img.shields.io/badge/build-Kotlin%20%2B%20Compose-7F52FF?logo=kotlin&logoColor=white" />
   <img src="https://img.shields.io/badge/design-Godot%204.x-478CBF?logo=godot-engine&logoColor=white" />
@@ -36,8 +36,8 @@
 
 ---
 
-> ### 📌 현재 상태 / Current status (2026-05)
-> 이 저장소의 **실제 제품 구현은 Android 네이티브 앱**입니다 — Kotlin + Jetpack Compose, 소스는 [`app/`](app/), 빌드는 Gradle. Play Console Internal Testing에 **v1.0.6 (vc9)** 까지 올라가 있습니다.
+> ### 📌 현재 상태 / Current status (2026-12)
+> 이 저장소의 **실제 제품 구현은 Android 네이티브 앱**입니다 — Kotlin + Jetpack Compose, 소스는 [`app/`](app/), 빌드는 Gradle. 현재 버전은 **v1.0.8 (vc11)** 이고, Play Console 비공개 테스트(alpha) 트랙으로 배포합니다.
 >
 > 함께 보존된 **Godot 4.x 프로젝트**([`project.godot`](project.godot), [`scenes/`](scenes), [`scripts/*.gd`](scripts))와 설계 문서([`docs/00_START_HERE.md`](docs/00_START_HERE.md) ~ `docs/20_*`)는 **초기 프리프로덕션 계획 자료**입니다. 과거엔 Godot 구현으로 계획했으나 **현재 빌드·출시는 Android 네이티브 기준**이며, 설계 의도를 남겨두기 위해 함께 둡니다.
 >
@@ -59,7 +59,7 @@
 | 2차 플랫폼 | iOS (안드로이드 파이프라인 안정화 후) |
 | 1차 언어 | 한국어 |
 | 2차 언어 | English |
-| 현재 단계 | Android 네이티브 구현 진행 중 · Play Console Internal Testing (v1.0.6 / vc9) |
+| 현재 단계 | Android 네이티브 구현 진행 중 · Play Console 비공개 테스트(alpha) · v1.0.8 (vc11) |
 
 ---
 
@@ -136,6 +136,7 @@ nightseed-bastion-android/
 ├── build.gradle.kts · settings.gradle.kts · gradle/   Gradle 빌드
 ├── scripts/             export-play-store-release.ps1 (AAB 내보내기·검증)
 ├── store_assets/        Play Store 아이콘 · 피처 그래픽
+├── art/                 런처 아이콘 원본 (icon-1024.png · icon-512.png)
 │
 │  ── 초기 프리프로덕션 계획 자료 / Historical preproduction (빌드 제외) ──
 ├── assets/              아트, 오디오, 폰트, 콘셉트 레퍼런스

@@ -150,3 +150,5 @@ Acceptance criteria:
 - P2-012: PR CI (`.github/workflows/ci.yml`, unit tests + assembleDebug) — Done 2026-12-03 (#4)
 - P2-013: Hardening fixes — pause night battle while the Activity is stopped, loss check after Herald root hits the core, per-slot building restore on resume — Done 2026-12-03 (#4)
 - P2-014: Save state for pending Dawn reward / bargain taken this night (needs a non-destructive Room migration first) — Open (#5)
+- P2-015: Redrawn launcher icon (adaptive foreground `ic_launcher_art`, legacy mipmaps, `docs/icon-512.png`) and v1.0.8 (vc11) release prep — Done 2026-12-25 (#6); tag `v1.0.8` not pushed yet
+- P2-016: Dedicated monochrome layer for the themed icon (`ic_launcher_mono`: the tower's outline with the doorway, windows and the shadow under the battlements cut out); the old round-cropped `ic_launcher_foreground.png`, which made themed icons a solid disc, is removed — Done 2026-12-25 (#6)
