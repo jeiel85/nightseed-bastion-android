@@ -104,22 +104,35 @@ class BalanceBotTest {
                 "  night ${vm.currentNight.value}: ${ticks / 33}s core ${vm.coreHp.value}/${vm.coreMaxHp.value} shards ${vm.moonshards.value} best combo ${vm.bestCombo.value} " +
                     "blessings ${vm.heldBlessings.value.sumOf { it.second }} -> ${vm.currentScreen.value}"
             )
+            println(report.lines().dropLast(1).last())
             when (vm.currentScreen.value) {
                 GameScreen.VICTORY_SCREEN -> return true
                 GameScreen.LOSS_SCREEN -> return false
                 GameScreen.DAWN_REWARDS -> { vm.selectDawnReward(vm.dawnRewardOptions.value.first()); pump(vm, GameScreen.DAY_BUILD) }
-                else -> error("night never ended")
+                else -> {
+                    val state = "night never ended: spawn ${vm.waveSpawnProgressPercent.value} options ${vm.blessingOptions.value} enemies " +
+                        vm.battleEnemies.value.joinToString { "${it.type} ${it.lane} p${it.progress} hp${it.currentHp} stun${it.stunnedTimer}" }
+                    report.appendLine(state)
+                    error(state)
+                }
             }
         }
     }
 
     @Test
     fun `slashing wins runs and standing still loses them`() {
+        File("build/outputs/roborazzi").mkdirs()
+        try {
+            playAll()
+        } finally {
+            File("build/outputs/roborazzi/balance.txt").writeText(report.toString())
+        }
+    }
+
+    private fun playAll() {
         val active = (1..6).count { report.appendLine("slashing $it"); play(slashing = true) }
         val idle = (1..3).count { report.appendLine("idle $it"); play(slashing = false) }
         report.appendLine("slashing won $active/6, idle won $idle/3")
-        File("build/outputs/roborazzi").mkdirs()
-        File("build/outputs/roborazzi/balance.txt").writeText(report.toString())
         assertTrue(report.toString(), active >= 2)
         assertTrue(report.toString(), idle == 0)
     }
