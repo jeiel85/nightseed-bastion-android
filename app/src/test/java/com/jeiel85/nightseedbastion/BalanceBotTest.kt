@@ -81,6 +81,9 @@ class BalanceBotTest {
     private fun play(slashing: Boolean): Boolean {
         val vm = GameViewModel(app())
         vm.setGameplayPaused(true)
+        // The app reads the stored run first; a run started before that would be resumed over.
+        repeat(60) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(5) }
+        vm.exitToMainMenu()
         vm.startNewRun()
         pump(vm, GameScreen.DAY_BUILD)
         while (true) {

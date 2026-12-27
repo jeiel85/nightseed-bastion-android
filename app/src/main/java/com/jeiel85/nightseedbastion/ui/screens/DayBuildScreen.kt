@@ -172,7 +172,7 @@ fun DayBuildScreen(viewModel: GameViewModel, modifier: Modifier = Modifier) {
                 DayField(placed, selected, viewModel::getPosProgress, { selected = it }, Modifier.weight(1.3f).fillMaxHeight())
             }
         } else {
-            DayField(placed, selected, viewModel::getPosProgress, { selected = it }, Modifier.fillMaxSize().padding(top = 100.dp, bottom = 60.dp))
+            DayField(placed, selected, viewModel::getPosProgress, { selected = it }, Modifier.fillMaxSize().padding(top = 122.dp, bottom = 68.dp))
             hud(Modifier.align(Alignment.TopCenter).padding(8.dp))
             controls(Modifier.align(Alignment.BottomCenter).padding(8.dp))
         }
@@ -196,31 +196,35 @@ private fun DayField(
     ArenaBox(modifier) { width, height ->
         Canvas(Modifier.fillMaxSize()) {
             drawFieldBackground(background)
+            fun footOf(lane: PlayLane, position: SlotPosition) =
+                Offset(BattleGeometry.laneX(lane) * size.width, BattleGeometry.yOfProgress(progressOf(position)) * size.height)
+
+            // Building sites lie on the ground, so they go first and structures may cover them.
             for (position in SlotPosition.entries) for (lane in PlayLane.entries) {
-                val foot = Offset(BattleGeometry.laneX(lane) * size.width, BattleGeometry.yOfProgress(progressOf(position)) * size.height)
-                val building = placed["${lane.name}_${position.name}"]
+                val empty = "${lane.name}_${position.name}" !in placed
                 val chosen = selected == Slot(lane, position)
-                if (building == null || chosen) {
-                    val r = size.width * 0.075f
-                    val alpha = if (chosen) 1f else 0.6f + 0.25f * sin(time.value * 2f)
-                    val color = if (chosen) Night.Moon else Night.Text
-                    drawOval(Night.Ink.copy(alpha = 0.45f), foot - Offset(r, r * 0.6f), Size(r * 2f, r * 1.2f))
-                    drawOval(color.copy(alpha = alpha), foot - Offset(r, r * 0.6f), Size(r * 2f, r * 1.2f), style = Stroke(size.width * 0.006f))
-                    if (building == null) {
-                        val arm = r * 0.34f
-                        val stroke = size.width * 0.009f
-                        drawLine(color.copy(alpha = alpha), foot - Offset(arm, 0f), foot + Offset(arm, 0f), stroke, StrokeCap.Round)
-                        drawLine(color.copy(alpha = alpha), foot - Offset(0f, arm * 0.7f), foot + Offset(0f, arm * 0.7f), stroke, StrokeCap.Round)
-                    }
+                if (!empty && !chosen) continue
+                val foot = footOf(lane, position)
+                val r = size.width * 0.075f
+                val color = if (chosen) Night.Moon else Night.Text.copy(alpha = 0.6f + 0.25f * sin(time.value * 2f))
+                drawOval(Night.Ink.copy(alpha = 0.45f), foot - Offset(r, r * 0.6f), Size(r * 2f, r * 1.2f))
+                drawOval(color, foot - Offset(r, r * 0.6f), Size(r * 2f, r * 1.2f), style = Stroke(size.width * 0.006f))
+                if (empty) {
+                    val arm = r * 0.34f
+                    val stroke = size.width * 0.009f
+                    drawLine(color, foot - Offset(arm, 0f), foot + Offset(arm, 0f), stroke, StrokeCap.Round)
+                    drawLine(color, foot - Offset(0f, arm * 0.7f), foot + Offset(0f, arm * 0.7f), stroke, StrokeCap.Round)
                 }
-                if (building != null) {
-                    drawStructure(building, sprites.getValue(building.type), glow, foot, time.value)
-                    // One lit stone per level.
-                    repeat(building.type.maxLevel) { i ->
-                        val c = foot + Offset((i - (building.type.maxLevel - 1) / 2f) * size.width * 0.034f, size.height * 0.026f)
-                        drawCircle(Night.Ink, size.width * 0.014f, c)
-                        drawCircle(if (i < building.level) Night.Moon else Color(0xFF4A4A55), size.width * 0.010f, c)
-                    }
+            }
+            for (position in SlotPosition.entries) for (lane in PlayLane.entries) {
+                val building = placed["${lane.name}_${position.name}"] ?: continue
+                val foot = footOf(lane, position)
+                drawStructure(building, sprites.getValue(building.type), glow, foot, time.value)
+                // One lit stone per level.
+                repeat(building.type.maxLevel) { i ->
+                    val c = foot + Offset((i - (building.type.maxLevel - 1) / 2f) * size.width * 0.034f, size.height * 0.026f)
+                    drawCircle(Night.Ink, size.width * 0.014f, c)
+                    drawCircle(if (i < building.level) Night.Moon else Color(0xFF4A4A55), size.width * 0.010f, c)
                 }
             }
         }

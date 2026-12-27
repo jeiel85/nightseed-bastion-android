@@ -5,11 +5,11 @@
     <string name="version_credit">v%1$s</string>
 
     <string name="start_defense_run">New Run</string>
-    <string name="continue_run">CONTINUE RUN (NIGHT %1$d)</string>
+    <string name="continue_run">Continue Run (Night %1$d)</string>
     <string name="new_run_confirm_title">Start a new run?</string>
     <string name="new_run_confirm_desc">Your run in progress (Night %1$d) will be erased. This cannot be undone.</string>
-    <string name="new_run_confirm_yes">START OVER</string>
-    <string name="how_to_play">HOW TO PLAY</string>
+    <string name="new_run_confirm_yes">Start Over</string>
+    <string name="how_to_play">How to Play</string>
     <string name="how_to_play_body">Hold the Bastion Core for 7 nights. If its HP reaches 0, the run ends.\n\nDAY — Tap an empty slot to build. Tap a building to upgrade or demolish it, and tap the Core card to repair the Core. Buildings that survive a night are restored at dawn; destroyed buildings and used snares are gone.\n\nDUSK — Read the omen, then take at most one bargain. Bargains last for the rest of the run, except Ashen Tithe, which is a one-off trade.\n\nNIGHT — Drag to slash: the Warden cuts straight there, through every enemy on the way. The moons at his feet are the slashes left; kills refill them faster. Tap to walk; he strikes the nearest enemy by himself. Longer combos hit harder, and every 25 hits a surge strikes the whole field. Fill the moonlight bar to choose a blessing. Leave the red circles that champions draw on the ground. Mooncut (15 Ember) stuns nearby enemies on his road. Warden\'s Mark (20 Ember) triples tower damage against elites and the boss for 8 seconds.\n\nDAWN — Pick one reward. Moonwells pay out Moonshards, and Hope above 50 adds more (below 50 takes some away).</string>
     <string name="seed_ash_forge">Forge</string>
     <string name="codex_archive">Codex</string>
@@ -25,7 +25,7 @@
     <string name="upgrade_deep_roots_desc">Commence runs with +20 additional Moonshards for rapid outer expansions.</string>
     <string name="upgrade_warden_edge">Warden\'s Polished Edge (Hero Damage)</string>
     <string name="upgrade_warden_edge_desc">Infuse celestial light into Vagrant Warden, boosting attack power +25%.</string>
-    <string name="active">ACTIVE</string>
+    <string name="active">Active</string>
 
     <string name="building_bastion_core">Bastion Core</string>
     <string name="building_bastion_core_desc">The life force of the Nightseed. If destroyed, the defense fails.</string>
@@ -80,23 +80,23 @@
     <string name="core_life">Core</string>
     <string name="moonshards">Shards</string>
     <string name="initiate_dusk">On to Dusk</string>
-    <string name="deploy_defense">DEPLOY DEFENSE</string>
+    <string name="deploy_defense">Deploy Defense</string>
     <string name="slot_location">%1$s / %2$s</string>
-    <string name="close">CLOSE</string>
+    <string name="close">Close</string>
     <string name="building_level">%1$s (Lvl %2$d)</string>
     <string name="building_level_full">%1$s (Level %2$d)</string>
     <string name="vitality_durability">Durability %1$d / %2$d</string>
-    <string name="max_level">MAX LEVEL</string>
+    <string name="max_level">Max Level</string>
     <string name="upgrade_cost">Upgrade (%1$d shards)</string>
     <string name="demolish_refund">Demolish (+%1$d)</string>
     <string name="core_retrofit_title">Repair the Core</string>
     <string name="core_retrofit_desc">Spend 25 Moonshards to restore 40 Core HP.</string>
     <string name="repair_25_shards">Repair (25 shards)</string>
-    <string name="cancel">CANCEL</string>
+    <string name="cancel">Cancel</string>
 
     <string name="abandon_night_title">Abandon the Night?</string>
     <string name="abandon_night_desc">Leaving now returns you to the main menu. The night restarts from your last Day build when you resume the run.</string>
-    <string name="abandon_night_confirm">ABANDON</string>
+    <string name="abandon_night_confirm">Abandon</string>
 
     <string name="dusk_title">Dusk of Night %1$d</string>
     <string name="lane_threat_preview">Tonight\'s enemies</string>
@@ -106,7 +106,7 @@
     <string name="contract_bargain">Bargains (choose one)</string>
     <string name="bargain_spent">You have struck your bargain for this dusk.</string>
     <string name="engage_night_fight">Face the Night</string>
-    <string name="accept_covenant">ACCEPT COVENANT</string>
+    <string name="accept_covenant">Accept Covenant</string>
 
     <string name="bargain_blood_mortar">Blood Mortar</string>
     <string name="bargain_blood_mortar_desc">Towers hit much harder for the rest of this run.</string>
@@ -125,7 +125,7 @@
     <string name="bargain_lantern_oath_benefit">Skills cost 30% less Ember</string>
     <string name="bargain_lantern_oath_cost">+3 elites every night</string>
 
-    <string name="choose_dawn_reward">CHOOSE DAWN REWARD</string>
+    <string name="choose_dawn_reward">Choose Dawn Reward</string>
     <string name="dawn_survived_desc">Night %1$d survived</string>
     <string name="reward_shards_payout">Replenish Resources</string>
     <string name="reward_shards_payout_desc">Instantly secures +45 Moonshards from the wells.</string>
@@ -139,9 +139,9 @@
     <string name="hostiles_left">Enemies %1$d</string>
     <string name="core_health">Core %1$d / %2$d</string>
     <string name="ember_essence">Ember %1$d</string>
-    <string name="skill_mooncut">MOONCUT</string>
-    <string name="skill_wardens_mark">WARDEN\'S MARK</string>
-    <string name="mark_no_target">NO ELITE IN SIGHT</string>
+    <string name="skill_mooncut">Mooncut</string>
+    <string name="skill_wardens_mark">Warden\'s Mark</string>
+    <string name="mark_no_target">No Elite in Sight</string>
     <string name="battle_move_hint">Drag to slash · Tap to walk</string>
     <string name="costs_ember">%1$d Ember</string>
     <string name="active_seconds">ACTIVE (%1$ds)</string>
@@ -189,11 +189,11 @@
     <string name="setting_haptics">Vibration</string>
     <string name="on">On</string>
     <string name="off">Off</string>
-    <string name="combo_label">COMBO</string>
+    <string name="combo_label">Combo</string>
     <string name="best_combo">Best combo %1$d</string>
     <string name="moonlight_amount">Moonlight %1$d / %2$d</string>
     <string name="blessing_title">Choose a blessing</string>
-    <string name="blessing_fusion">FUSION</string>
+    <string name="blessing_fusion">Fusion</string>
     <string name="blessing_edge">Honed Moon</string>
     <string name="blessing_edge_desc">Slash damage +25%</string>
     <string name="blessing_charge">Second Moon</string>

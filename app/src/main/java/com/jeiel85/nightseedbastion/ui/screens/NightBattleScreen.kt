@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +51,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -609,9 +611,9 @@ private fun BattleArena(viewModel: GameViewModel, night: Int, coreHp: Int, coreM
                 if (flash > 0f) drawRect(Color(0xFFCFF3FF).copy(alpha = flash))
             }
 
-            texts.value.forEach { BattleText(it) }
+            texts.value.forEach { key(System.identityHashCode(it)) { BattleText(it) { clock.floatValue } } }
 
-            if (combo >= 3) ComboCounter(combo, { clock.floatValue - fx.comboAt }, Modifier.align(Alignment.TopEnd).padding(top = 14.dp, end = 10.dp))
+            if (combo >= 3) ComboCounter(combo, { clock.floatValue - fx.comboAt }, Modifier.align(Alignment.TopEnd).padding(top = 44.dp, end = 14.dp))
 
             // First-night hint: nothing else on screen says how to slash.
             if (night == 1 && !downed) {
@@ -644,6 +646,8 @@ private fun ComboCounter(combo: Int, sinceHit: () -> Float, modifier: Modifier =
             val pop = 1f + 0.45f * (1f - sinceHit() / 0.18f).coerceIn(0f, 1f)
             scaleX = pop
             scaleY = pop
+            // Grows inward, so the number never leaves the field.
+            transformOrigin = TransformOrigin(1f, 0f)
         },
         horizontalAlignment = Alignment.End,
     ) {
@@ -676,7 +680,7 @@ private fun BlessingChoice(viewModel: GameViewModel) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(stringResource(R.string.blessing_title), color = Night.Moon, style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(R.string.blessing_title), color = Night.Moon, style = MaterialTheme.typography.titleLarge.copy(fontSize = 28.sp))
             options.forEachIndexed { i, blessing ->
                 BlessingCard(blessing, held.firstOrNull { it.first == blessing }?.second ?: 0, Modifier.testTag("blessing_$i")) {
                     audio?.play(Sfx.CHOOSE, 1f, 1f)
@@ -715,21 +719,32 @@ private fun BlessingCard(blessing: Blessing, stack: Int, modifier: Modifier, onC
 }
 
 @Composable
-private fun BattleText(text: FloatingText) {
-    val life = (text.ticksRemaining / 30f).coerceIn(0f, 1f)
+private fun BattleText(text: FloatingText, frame: () -> Float) {
+    val number = remember(text) { text.text.all { it.isDigit() } }
+    // Popups born on the same spot fan out instead of piling up.
+    val drift = remember(text) { Random.nextFloat() - 0.5f }
     Text(
         text.text,
         color = Color(text.colorHex),
-        style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, shadow = Shadow(Color.Black, Offset(0f, 2f), 6f)),
+        style = TextStyle(fontSize = if (number) 17.sp else 12.sp, fontWeight = FontWeight.ExtraBold, shadow = Shadow(Color.Black, Offset(0f, 2f), 6f)),
         maxLines = 1,
         softWrap = false,
         // Centred on its point, drifting up, and kept inside the arena.
-        modifier = Modifier.alpha((life * 2f).coerceAtMost(1f)).layout { measurable, constraints ->
+        modifier = Modifier.graphicsLayer {
+            // The engine counts the text down in place, so its age is read again on every frame.
+            frame()
+            val life = (text.ticksRemaining / 30f).coerceIn(0f, 1f)
+            alpha = (life * 2f).coerceAtMost(1f)
+            translationY = -size.width * 0.09f * (1f - life)
+            val pop = if (number) 1f + 0.5f * ((life - 0.85f) / 0.15f).coerceIn(0f, 1f) else 1f
+            scaleX = pop
+            scaleY = pop
+        }.layout { measurable, constraints ->
             val p = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
             val w = constraints.maxWidth
             val h = constraints.maxHeight
-            val x = BattleGeometry.x(text.x) * w - p.width / 2f
-            val y = BattleGeometry.y(text.y) * h - p.height / 2f - w * (0.10f + 0.07f * (1f - life))
+            val x = BattleGeometry.x(text.x) * w - p.width / 2f + drift * w * 0.13f
+            val y = BattleGeometry.y(text.y) * h - p.height / 2f - w * (0.08f + 0.05f * drift)
             layout(w, h) {
                 p.place(x.toInt().coerceIn(0, maxOf(0, w - p.width)), y.toInt().coerceIn(0, maxOf(0, h - p.height)))
             }
