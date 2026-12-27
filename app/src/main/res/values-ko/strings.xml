@@ -13,7 +13,7 @@
     <string name="how_to_play_body">배스천 코어를 7일 밤 동안 지키세요. 코어 HP가 0이 되면 작전이 끝납니다.\n\n낮 — 빈 칸을 눌러 구조물을 짓습니다. 구조물을 누르면 강화하거나 철거할 수 있고, 코어 카드를 누르면 코어를 수리합니다. 밤을 버틴 구조물은 새벽에 회복되지만, 파괴된 구조물과 발동한 올가미는 사라집니다.\n\n황혼 — 징조를 읽고 계약을 하나까지 받을 수 있습니다. 계약은 작전이 끝날 때까지 이어지며, 잿빛 십일조만 한 번의 거래로 끝납니다.\n\n밤 — 밀면 파수자가 그 길을 가르며 지나가는 적을 모두 벱니다. 발밑의 달이 남은 베기 횟수이고, 적을 쓰러뜨리면 빨리 찹니다. 누르면 그곳으로 걸어가 가까운 적을 스스로 공격합니다. 연격이 쌓일수록 피해가 커지고 25연격마다 월식이 전장 전체를 벱니다. 달빛이 차면 축복을 하나 고릅니다. 우두머리가 바닥에 붉은 원을 그리면 벗어나세요. 월광참(잿불 15)은 같은 경로의 가까운 적을 기절시키고, 파수자의 표식(잿불 20)은 8초 동안 정예와 보스에게 주는 방어탑 피해를 3배로 만듭니다.\n\n새벽 — 보상 하나를 고릅니다. 월광 우물이 파편을 생산하고, 희망이 50보다 높으면 파편을 더 받습니다(낮으면 줄어듭니다).</string>
     <string name="seed_ash_forge">제련소</string>
     <string name="codex_archive">도감</string>
-    <string name="codex_locked_entry">???</string>
+    <string name="codex_locked_entry">\?\?\?</string>
     <string name="codex_unlocks_at">계정 %1$d레벨에 해금됩니다.</string>
     <string name="defense_structure">방어 구조물</string>
     <string name="hostile_fiend">적성 마물</string>
