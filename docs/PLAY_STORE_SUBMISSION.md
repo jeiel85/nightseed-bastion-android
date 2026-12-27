@@ -6,10 +6,12 @@
 
 ## 1. 앱 스토어 등록 기본 정보
 
+> 2026-12-28 기준으로 Play 콘솔에는 영어(en-US) 등록정보만 있고, 아래 영어 글이 콘솔에 올린 글과 같습니다. 한국어 글은 1.1.0 개편 전에 쓴 초안이며 콘솔에 올리지 않았습니다.
+
 | 항목 | 입력값 (한국어 ko-KR) | Input Value (영어 en-US) |
 |---|---|---|
 | **앱 이름 (App Name)** | `나이트시드 배스천` | `Nightseed Bastion` |
-| **짧은 설명 (Short Description)** | `부패한 밤의 씨앗 주변에 자라난 마지막 요새를 지켜내는 정통 로그라이트 디펜스.` | `Defend the last bastion grown around the corrupted Nightseed in this rogue-lite tactical defense.` |
+| **짧은 설명 (Short Description)** | `부패한 밤의 씨앗 주변에 자라난 마지막 요새를 지켜내는 정통 로그라이트 디펜스.` | `Build by day, slash the horde by night. Hold the last bastion for seven nights.` |
 | **전체 설명 (Full Description)** | *(아래 텍스트 란 참조)* | *(See English description below)* |
 
 ### 전체 설명 (한국어 ko-KR)
@@ -33,21 +35,32 @@
 
 ### Full Description (영어 en-US)
 ```text
-Ignite the last lantern and defend the final gate from the creeping horrors of the corrupted Nightseed!
+Build by day. Slash through the horde by night. Hold the Bastion Core for seven nights.
 
-Nightseed Bastion is an immersive, tactical rogue-lite mobile defense game where you expand your fortress by day, forge high-stakes shadow pacts at dusk, and directly control a mobile hero in high-action combat by night.
+Nightseed Bastion is a one-handed, portrait roguelite defense game. Your towers and walls fight on their own while you control the Warden directly.
 
-■ CORE LOOP
-• Day Build: Place and upgrade unique structures like Moonwells, Watchtowers, and sturdy Thorn Walls on active lane defense slots.
-• Dusk Omen & Bargain: Inspect lane threats. Make critical decisions by accepting Dusk Bargains—forging powerful temporary combat buffs in exchange for dangerous long-term curses.
-• Night Combat: Take active control of the Vagrant Warden. Guide your champion across lanes, deploying devastating abilities like 'Mooncut' and target-painting 'Warden's Mark' to crush priority monsters.
-• Meta Upgrades: Gather Seed Ash from your runs to spend at the cosmic Seed Ash Forge, unlocking permanent account-level power boosts for subsequent attempts.
+■ DRAW YOUR SLASH
+Swipe across the battlefield and the Warden cuts down everything along the path. Chain your hits to raise the combo multiplier. Every 25 hits sets off a moonlight surge that strikes the whole field.
 
-■ ADVANCED THREATS & COUNTERS
-• Dynamic Defensive Arsenal: Exploding Snare traps, Bell Shrines to decrypt precise hostile numbers, and Ember Braziers to boost your hero's energy.
-• Intelligent Monster Behaviors: Heavy Grave Brutes focusing down walls, Hex Archers firing from outside range, and the colossal boss Nightseed Herald warping across paths while rooting your defensive structures.
+■ BUILD BY DAY
+Shape your defense with Moonwells, Watchtowers, Ember Braziers, Thorn Walls, Grave Snares and Bell Shrines.
 
-Will you survive all 7 nights at the Moonwell Bastion, or will the darkness corrupt the last seed? Download now and hold the line!
+■ BARGAIN AT DUSK
+See what is coming tonight, then decide whether to strike a bargain. Each one gives you an edge and takes something in return.
+
+■ CHOOSE YOUR BLESSINGS
+Gather moonlight in battle and pick one of three blessings. There are 14 in all. Many of them stack, and certain pairs unlock a fusion: Comet Rain or Total Eclipse.
+
+■ FACE THE BOSSES
+On nights 3, 5 and 6, captains mark the ground before they strike. The Nightseed Herald waits on the seventh night.
+
+■ COME BACK STRONGER
+Spend Seed Ash in the Forge on permanent upgrades. Clear a run to open the next moon phase, up to phase 10, with tougher enemies and more Seed Ash.
+
+■ ADS AND PURCHASES
+Free to play. Ads appear only when you choose one for an extra: retry a lost night, collect the run's Seed Ash once more, or redraw a dawn reward. Buy "Remove ads" once to get the same extras without ads. Extras are limited to 10 a day with or without the purchase.
+
+No login needed. Available in English and Korean.
 ```
 
 ---
