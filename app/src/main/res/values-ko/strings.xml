@@ -231,8 +231,8 @@
     <string name="extra_by_ad">광고 보기 · 오늘 %1$d번 남음</string>
     <string name="extra_free">오늘 %1$d번 남음</string>
     <string name="store_remove_ads">광고 제거</string>
-    <string name="store_open">한 번 구매하면 광고 없이 하루 %1$d번까지 받습니다</string>
-    <string name="store_owned">구매했습니다. 광고 없이 하루 %1$d번까지 받습니다</string>
+    <string name="store_open">한 번 구매하면 밤 다시 치르기와 추가 보상을 광고 없이 하루 %1$d번까지 씁니다</string>
+    <string name="store_owned">구매했습니다. 밤 다시 치르기와 추가 보상을 광고 없이 하루 %1$d번까지 씁니다</string>
     <string name="store_waiting">결제가 끝나면 적용됩니다</string>
     <string name="store_asking">Google Play에 확인하고 있습니다</string>
     <string name="store_no_play">이 기기에서는 Google Play 결제를 쓸 수 없습니다</string>

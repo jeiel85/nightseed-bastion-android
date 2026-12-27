@@ -231,8 +231,8 @@
     <string name="extra_by_ad">Watch an ad · %1$d left today</string>
     <string name="extra_free">%1$d left today</string>
     <string name="store_remove_ads">Remove ads</string>
-    <string name="store_open">Buy once to get extras without ads, up to %1$d a day</string>
-    <string name="store_owned">Purchased. Extras come without ads, up to %1$d a day</string>
+    <string name="store_open">Buy once to retry nights and take extra rewards without ads, up to %1$d a day</string>
+    <string name="store_owned">Purchased. Retry nights and take extra rewards without ads, up to %1$d a day</string>
     <string name="store_waiting">Applied once the payment completes</string>
     <string name="store_asking">Checking with Google Play</string>
     <string name="store_no_play">Google Play billing is not available on this device</string>
