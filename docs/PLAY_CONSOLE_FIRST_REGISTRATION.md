@@ -36,7 +36,7 @@
 - [x] 서명된 AAB (`app/build/outputs/bundle/release/app-release.aab` · 7.44 MB · jarsigner 검증 통과)
 - [x] 앱 아이콘 PNG (`docs/store-assets/icon-512.png` · 512×512 · 244 KB)
 - [x] 피처 그래픽 (`docs/store-assets/feature-1024x500.png` · 1024×500 · 417 KB)
-- [x] 전화기 스크린샷 5장 (`docs/store-assets/screenshots/phone-01~05.png` · 1600×2560 · ADB 실기 캡처)
+- [x] 전화기 스크린샷 6장 (`docs/store-assets/screenshots/phone-01~06.png` · 1080×1920 · 2026-12-28 새 화면으로 교체)
 - [ ] (선택) 7인치/10인치 태블릿 스크린샷
 - [ ] (선택) 유튜브 프로모 영상 URL
 - [x] 개인정보처리방침 URL — `https://jeiel85.github.io/nightseed-bastion-android/privacy.html` (GitHub Pages 게시 완료)
@@ -121,11 +121,12 @@ Will you survive all 7 nights at the Moonwell Bastion, or will the darkness corr
 | 앱 아이콘 | 512×512 PNG, 244 KB | `docs/store-assets/icon-512.png` | ✅ 생성 완료 |
 | 피처 그래픽 | 1024×500 PNG, 417 KB | `docs/store-assets/feature-1024x500.png` | ✅ 생성 완료 |
 | 고해상도 아이콘 | 1024×1024 PNG | `docs/store-assets/icon-1024.png` | ✅ 보너스 |
-| 전화기 스크린샷 1 (메인 메뉴) | 1600×2560 PNG | `docs/store-assets/screenshots/phone-01.png` | ✅ ADB 실기 캡처 |
-| 전화기 스크린샷 2 (Day Build) | 1600×2560 PNG | `docs/store-assets/screenshots/phone-02.png` | ✅ ADB 실기 캡처 |
-| 전화기 스크린샷 3 (Deploy 메뉴) | 1600×2560 PNG | `docs/store-assets/screenshots/phone-03.png` | ✅ ADB 실기 캡처 |
-| 전화기 스크린샷 4 (Dusk Bargain) | 1600×2560 PNG | `docs/store-assets/screenshots/phone-04.png` | ✅ ADB 실기 캡처 |
-| 전화기 스크린샷 5 (Night Combat) | 1600×2560 PNG | `docs/store-assets/screenshots/phone-05.png` | ✅ ADB 실기 캡처 |
+| 전화기 스크린샷 1 (메인 메뉴) | 1080×1920 PNG | `docs/store-assets/screenshots/phone-01.png` | ✅ ScreenGalleryTest로 그린 영어 화면 |
+| 전화기 스크린샷 2 (밤 전투) | 1080×1920 PNG | `docs/store-assets/screenshots/phone-02.png` | ✅ ScreenGalleryTest로 그린 영어 화면 |
+| 전화기 스크린샷 3 (낮 건설) | 1080×1920 PNG | `docs/store-assets/screenshots/phone-03.png` | ✅ ScreenGalleryTest로 그린 영어 화면 |
+| 전화기 스크린샷 4 (축복 고르기) | 1080×1920 PNG | `docs/store-assets/screenshots/phone-04.png` | ✅ ScreenGalleryTest로 그린 영어 화면 |
+| 전화기 스크린샷 5 (방어탑 강화) | 1080×1920 PNG | `docs/store-assets/screenshots/phone-05.png` | ✅ ScreenGalleryTest로 그린 영어 화면 |
+| 전화기 스크린샷 6 (도감) | 1080×1920 PNG | `docs/store-assets/screenshots/phone-06.png` | ✅ ScreenGalleryTest로 그린 영어 화면 |
 | 프로모 영상 | YouTube URL | — | ⏳ 선택 (미준비) |
 | 태블릿 스크린샷 | 7인치/10인치 | — | ⏳ 선택 (미준비) |
 

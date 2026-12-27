@@ -27,10 +27,11 @@
 
 <p align="center">
   <a href="docs/screenshots/phone-01.png"><img src="docs/screenshots/phone-01.png" width="160" alt="Main menu" /></a>
-  <a href="docs/screenshots/phone-02.png"><img src="docs/screenshots/phone-02.png" width="160" alt="Day phase build" /></a>
-  <a href="docs/screenshots/phone-03.png"><img src="docs/screenshots/phone-03.png" width="160" alt="Deploy defenses" /></a>
-  <a href="docs/screenshots/phone-04.png"><img src="docs/screenshots/phone-04.png" width="160" alt="Dusk omens & bargains" /></a>
-  <a href="docs/screenshots/phone-05.png"><img src="docs/screenshots/phone-05.png" width="160" alt="Night combat" /></a>
+  <a href="docs/screenshots/phone-02.png"><img src="docs/screenshots/phone-02.png" width="160" alt="Night battle" /></a>
+  <a href="docs/screenshots/phone-03.png"><img src="docs/screenshots/phone-03.png" width="160" alt="Building defenses by day" /></a>
+  <a href="docs/screenshots/phone-04.png"><img src="docs/screenshots/phone-04.png" width="160" alt="Choosing a blessing" /></a>
+  <a href="docs/screenshots/phone-05.png"><img src="docs/screenshots/phone-05.png" width="160" alt="Upgrading a tower" /></a>
+  <a href="docs/screenshots/phone-06.png"><img src="docs/screenshots/phone-06.png" width="160" alt="Codex" /></a>
 </p>
 <p align="center"><sub>Main menu · Day build · Deploy menu · Dusk bargain · Night combat</sub></p>
 
