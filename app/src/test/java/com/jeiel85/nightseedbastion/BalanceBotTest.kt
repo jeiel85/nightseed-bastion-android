@@ -80,12 +80,13 @@ class BalanceBotTest {
     }
 
     private var nightsSurvived = 0
+    private var startWaits = 60
 
     private fun play(slashing: Boolean, tier: Int = 0): Boolean {
         val vm = GameViewModel(app())
         vm.setGameplayPaused(true)
         // The app reads the stored run first; a run started before that would be resumed over.
-        repeat(60) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(5) }
+        repeat(startWaits) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(5) }
         vm.exitToMainMenu()
         if (tier > 0) {
             // As if that many runs had been cleared, but with none of the upgrades their ash would have bought.
@@ -123,7 +124,7 @@ class BalanceBotTest {
                 GameScreen.LOSS_SCREEN -> return false
                 GameScreen.DAWN_REWARDS -> { vm.selectDawnReward(vm.dawnRewardOptions.value.first()); pump(vm, GameScreen.DAY_BUILD) }
                 else -> {
-                    val state = "night never ended: spawn ${vm.waveSpawnProgressPercent.value} options ${vm.blessingOptions.value} enemies " +
+                    val state = "night never ended: ${vm.currentScreen.value} after $ticks ticks, spawn ${vm.waveSpawnProgressPercent.value} options ${vm.blessingOptions.value} enemies " +
                         vm.battleEnemies.value.joinToString { "${it.type} ${it.lane} p${it.progress} hp${it.currentHp} stun${it.stunnedTimer}" }
                     report.appendLine(state)
                     error(state)
@@ -155,6 +156,12 @@ class BalanceBotTest {
         }
         assertTrue(report.toString(), survived.getValue(1).max() >= 5)
         assertTrue(report.toString(), survived.getValue(10).max() >= 2)
+    }
+
+    @Test
+    fun `temporary soak`() {
+        startWaits = 300
+        repeat(24) { play(slashing = true, tier = listOf(1, 3, 6, 10)[it % 4]) }
     }
 
     private fun playAll() {

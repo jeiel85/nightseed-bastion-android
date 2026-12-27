@@ -109,6 +109,20 @@ class CompletenessRulesTest {
         assertEquals(GameScreen.MAIN_MENU, vm.currentScreen.value)
     }
 
+    /** The save written by the new run used to be read back as "a run to resume", ending the night at Day. */
+    @Test
+    fun `a run started while the stored one is still being read keeps its night`() {
+        repeat(5) {
+            resetDatabaseSingleton()
+            val vm = GameViewModel(app())
+            vm.startNewRun()
+            pumpUntil { vm.currentScreen.value == GameScreen.DAY_BUILD }
+            vm.enterPausedBattle()
+            pumpUntil(400) { vm.currentScreen.value != GameScreen.NIGHT_BATTLE }
+            assertEquals(GameScreen.NIGHT_BATTLE, vm.currentScreen.value)
+        }
+    }
+
     @Test
     fun `continue returns to the saved run after leaving to the main menu`() {
         seedRun(night = 4, placedBuildingsJson = """{"LEFT_MID":{"id":"b1","typeId":"watchtower","level":2,"maxHp":125,"currentHp":125}}""")
