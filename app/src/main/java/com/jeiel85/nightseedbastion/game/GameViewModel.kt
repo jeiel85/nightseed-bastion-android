@@ -757,7 +757,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 enemy.slowedTimer--
                 if (enemy.slowedTimer <= 0) {
                     enemy.isSlowed = false
-                                    }
+                }
             }
 
             // Nightseed Herald Boss warp & root ability
@@ -847,7 +847,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                                         val updatedMap = _placedBuildings.value.toMutableMap()
                                         updatedMap.remove(targetKey)
                                         _placedBuildings.value = updatedMap
-                                    }
+                }
                                 }
                             } else {
                                 _coreHp.value = maxOf(0, _coreHp.value - 5)
@@ -1721,6 +1721,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             val role = (if (isChampion) 5f else 1f) * (if (type.isBoss) 2.4f else 1f)
             val hp = (type.maxHp * 1.27f.pow(night - 1) * (1f + 0.2f * tier) * role).toInt()
             return copy(maxHp = hp, currentHp = hp, speed = type.baseSpeed * (1f + 0.045f * (night - 1) + 0.03f * tier), tier = tier)
+        }
+
+        val BARGAIN_IDS = listOf("blood_mortar", "hungry_walls", "ashen_tithe", "lantern_oath")
+
+        /**
+         * Chance per battle tick that the hero gains 1 Ember next to a brazier of
+         * [level]: 0.12 at level 1, +25% per extra level, halved by a Lantern Eater.
+         */
+        internal fun brazierEmberChance(level: Int, lanternEaterPresent: Boolean): Float {
+            val base = 0.12f * (1f + 0.25f * (level - 1))
+            return if (lanternEaterPresent) base / 2f else base
         }
     }
 }
