@@ -1,5 +1,19 @@
 # HISTORY.md
 
+## 2026-12-27
+
+- 작업: 그래픽·전투·소리 전면 개편 (버전·태그는 정하지 않음)
+- 변경 파일:
+  - `app/src/main/java/com/jeiel85/nightseedbastion/game/Blessings.kt`(신규), `GameViewModel.kt`: 베기, 연격, 달빛과 축복, 예고 공격, 무리 등장, 월상 난이도. 축복과 월상은 `RunPhaseSaveModel`에 저장(Room 스키마 그대로)
+  - `ui/battle/`, `ui/components/Kit.kt`, `ui/theme/`, `ui/GameArt.kt`, `ui/GameAudio.kt`, `ui/screens/*`: 화면 전부 다시 작성. `BattleSprites.kt`, `UiHelpers.kt` 삭제
+  - `res/drawable-nodpi/nb_*.webp`: 그림(OpenAI 이미지 생성, 초록 배경을 투명으로 바꿔 잘라 냄), `res/raw/nb_*.ogg`: 코드로 합성한 소리
+  - `ScreenGalleryTest`, `BalanceBotTest`, `BlessingsTest`, `BattleGeometryTest`(신규), `CompletenessRulesTest`: 웨이브 크기를 `GameViewModel.waveSize`로 비교
+  - `.github/workflows/ci.yml`: 화면 그림과 균형 기록을 `screens` 아티팩트로 올림
+- 검증:
+  - CI: 단위 시험과 assembleDebug. 봇이 월상 0을 끝까지 돌려, 베는 봇 5판 중 5승·가만히 둔 봇 2판 중 0승
+  - 생략한 검증: 실기기·에뮬레이터(가용 램 부족) — 손맛, 프레임 속도, 소리 크기, 실제 난이도 체감. 월상 1~10은 봇으로도 돌려 보지 않음
+- 후속 작업: `docs/13_BACKLOG.md` P2-022~P2-024
+
 ## 2026-12-26
 
 - 작업: 완성도 점검 결함 수정, 이슈 #5(새벽 보상·황혼 중 프로세스 종료) 수정, v1.0.9 (vc12) 릴리스 준비

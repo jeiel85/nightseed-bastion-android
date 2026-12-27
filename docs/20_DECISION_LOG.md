@@ -143,3 +143,18 @@ Reason:
 - 2026-12-25 completeness audit. Where it was unclear which side was intended, the text was changed to match the behaviour so that balance stays as tested.
 
 Status: Accepted (the repair and Warden's Mark choices are the ones most worth a second look)
+
+## 2026-12-27 - The hero fights by slashing, and runs scale by moon tier
+
+Decision:
+
+- The player draws slashes across the field. Hits build a combo; every 25th hit damages everything on the field. Towers support this and do not win a run on their own.
+- Moonlight from kills offers three blessings. Two fixed pairs fuse (burst + frost, twin + edge).
+- Difficulty beyond the first clear comes from moon tiers (0–10), each adding 20% enemy HP and 25% Seed Ash, opened one per cleared run.
+- Blessings and tier are stored in `RunPhaseSaveModel` inside `runLogJson`. Saves without them read as no blessings and tier 0.
+- `BalanceBotTest` guards the balance: a slashing bot must win, an idle one must lose.
+
+Reason:
+
+- Before this the player mostly watched towers work. The request was for a game that is far more fun to play, not only better looking.
+- Tiers reuse the existing seven nights, so there is a reason to start another run without new maps.

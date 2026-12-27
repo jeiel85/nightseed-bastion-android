@@ -1,163 +1,89 @@
 package com.jeiel85.nightseedbastion.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.jeiel85.nightseedbastion.R
-import com.jeiel85.nightseedbastion.data.*
 import com.jeiel85.nightseedbastion.game.GameViewModel
+import com.jeiel85.nightseedbastion.ui.components.*
+import com.jeiel85.nightseedbastion.ui.theme.Night
+import com.jeiel85.nightseedbastion.ui.rewardArt
 
 @Composable
-fun DawnRewardScreen(
-    viewModel: GameViewModel,
-    modifier: Modifier = Modifier
-) {
-    val currentNight by viewModel.currentNight.collectAsState()
-    val rewardOptions by viewModel.dawnRewardOptions.collectAsState()
-    val moonshards by viewModel.moonshards.collectAsState()
+fun DawnRewardScreen(viewModel: GameViewModel, modifier: Modifier = Modifier) {
+    val night by viewModel.currentNight.collectAsState()
+    val options by viewModel.dawnRewardOptions.collectAsState()
+    val shards by viewModel.moonshards.collectAsState()
 
     // A Dawn reward must be chosen to advance; swallow back so it neither skips
     // the choice nor falls through to exit the app.
     BackHandler {}
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(Color(0xFF0C1021), Color(0xFF131113))
-                )
-            )
-            .systemBarsPadding()
-    ) {
+    ArtBackdrop(R.drawable.nb_field_day, top = 0.6f, bottom = 0.85f) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier.align(Alignment.Center).fillMaxSize().systemBarsPadding().padding(16.dp).widthIn(max = 560.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // Header
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    stringResource(R.string.dawn_rose),
-                    color = CosmicTeal,
-                    fontWeight = FontWeight.Bold,
-                    size = 11.sp,
-                    letterSpacing = 2.sp
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    stringResource(R.string.choose_dawn_reward),
-                    color = Color.White,
-                    fontWeight = FontWeight.ExtraBold,
-                    size = 20.sp
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                HorizontalDivider(modifier = Modifier.width(120.dp).height(2.dp).background(CosmicTeal))
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    stringResource(R.string.dawn_survived_desc, currentNight),
-                    color = Color.White.copy(alpha = 0.5f),
-                    size = 12.sp,
-                    textAlign = TextAlign.Center
-                )
-            }
-
-            // 3 Card Choice Deck
-            Column(
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
-            ) {
-                rewardOptions.forEachIndexed { idx, option ->
-                    DawnRewardCard(
-                        option = option,
-                        onSelect = { viewModel.selectDawnReward(option) },
-                        modifier = Modifier.testTag("dawn_reward_item_$idx")
-                    )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.dawn_survived_desc, night), color = Night.Moon, style = MaterialTheme.typography.titleLarge)
+                    NightTrack(night + 1, 7, Modifier.padding(top = 4.dp))
                 }
+                StatChip(R.drawable.nb_icon_shard, "$shards", stringResource(R.string.moonshards), color = Night.Moon)
             }
-
-            // Active bank report
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(8.dp))
-                    .padding(horizontal = 14.dp, vertical = 8.dp)
+            Column(
+                Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
             ) {
-                Icon(Icons.Default.Star, contentDescription = "", tint = MoonGold, size = 16.dp)
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(stringResource(R.string.fortress_shards, moonshards), color = Color.White, fontWeight = FontWeight.Bold, size = 12.sp)
-            }
-        }
-    }
-}
-
-@Composable
-fun DawnRewardCard(
-    option: DawnRewardOption,
-    onSelect: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF191D32)),
-        shape = RoundedCornerShape(14.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .border(1.dp, CosmicTeal.copy(alpha = 0.25f), RoundedCornerShape(14.dp))
-            .clickable { onSelect() }
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = option.title,
-                    color = MoonGold,
-                    fontWeight = FontWeight.Bold,
-                    size = 14.sp
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = option.description,
-                    color = Color.White.copy(alpha = 0.6f),
-                    size = 11.sp
-                )
-            }
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            // Action Selection
-            Button(
-                onClick = onSelect,
-                colors = ButtonDefaults.buttonColors(containerColor = CosmicTeal),
-                shape = RoundedCornerShape(8.dp),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                modifier = Modifier.height(32.dp)
-            ) {
-                Text(stringResource(R.string.claim), color = CosmicBlack, fontWeight = FontWeight.Bold, size = 10.sp)
+                SectionTitle(stringResource(R.string.choose_dawn_reward))
+                options.forEachIndexed { i, option ->
+                    Row(
+                        Modifier.fillMaxWidth().nightPanel()
+                            .clickable(role = Role.Button) { viewModel.selectDawnReward(option) }
+                            .testTag("dawn_reward_item_$i").padding(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Art(rewardArt(option.id), 92.dp)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(option.title, color = Night.Moon, style = MaterialTheme.typography.titleLarge)
+                            Text(option.description, color = Night.Text, style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
             }
         }
     }

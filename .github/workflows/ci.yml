@@ -35,7 +35,7 @@ jobs:
         run: base64 -d debug.keystore.base64 > debug.keystore
 
       - name: 단위 시험 → 디버그 APK
-        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
+        run: ./gradlew --no-daemon -Proborazzi.test.record=true :app:testDebugUnitTest :app:assembleDebug
 
       - name: 시험 보고서
         if: failure()
@@ -43,4 +43,14 @@ jobs:
         with:
           name: unit-test-reports
           path: app/build/reports/tests/
+          retention-days: 7
+
+      # ScreenGalleryTest가 그린 화면들. 레이아웃을 눈으로 볼 때 내려받습니다.
+      - name: 화면 그림
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: app/build/outputs/roborazzi/
+          if-no-files-found: ignore
           retention-days: 7
