@@ -1,0 +1,20 @@
+<ko-KR>
+나이트시드 배스천 v1.1.1 - 그림과 전투를 모두 새로 만들었습니다.
+
+- 손가락으로 그어 적을 벱니다. 이어 벨수록 연격이 커집니다.
+- 달빛을 모아 달의 축복 14종 가운데 하나를 고릅니다.
+- 우두머리가 예고한 자리를 내리칩니다.
+- 한 번 깰 때마다 더 어려운 월상이 열립니다.
+- 효과음과 음악, 진동을 넣었고 따로 끌 수 있습니다.
+- 원할 때만 보는 보상형 광고를 넣었습니다. 진 밤을 다시 치르거나 보상을 더 받습니다.
+</ko-KR>
+<en-US>
+Nightseed Bastion v1.1.1 - New art and a new way to fight.
+
+- Swipe to slash enemies. Chain hits to build your combo.
+- Gather moonlight and choose from 14 Moon Blessings.
+- Bosses strike marked ground, so keep moving.
+- Each win unlocks a harder moon tier.
+- Added sound, music and vibration, each with its own switch.
+- Added optional rewarded ads to retry a lost night or take extra rewards.
+</en-US>
