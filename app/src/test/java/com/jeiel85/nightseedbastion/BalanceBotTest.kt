@@ -80,13 +80,14 @@ class BalanceBotTest {
     }
 
     private var nightsSurvived = 0
-    private var startWaits = 60
 
     private fun play(slashing: Boolean, tier: Int = 0): Boolean {
         val vm = GameViewModel(app())
         vm.setGameplayPaused(true)
-        // The app reads the stored run first; a run started before that would be resumed over.
-        repeat(startWaits) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(5) }
+        // Reading the account sets the cleared-run count, so it has to come before the one set below.
+        val deadline = System.currentTimeMillis() + 10_000
+        while (!vm.startup.isCompleted && System.currentTimeMillis() < deadline) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(2) }
+        assertTrue("the stored run was never read", vm.startup.isCompleted)
         vm.exitToMainMenu()
         if (tier > 0) {
             // As if that many runs had been cleared, but with none of the upgrades their ash would have bought.
@@ -156,12 +157,6 @@ class BalanceBotTest {
         }
         assertTrue(report.toString(), survived.getValue(1).max() >= 5)
         assertTrue(report.toString(), survived.getValue(10).max() >= 2)
-    }
-
-    @Test
-    fun `temporary soak`() {
-        startWaits = 300
-        repeat(24) { play(slashing = true, tier = listOf(1, 3, 6, 10)[it % 4]) }
     }
 
     private fun playAll() {

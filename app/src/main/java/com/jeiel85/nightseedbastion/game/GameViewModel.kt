@@ -274,19 +274,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (args.isEmpty()) appContext.getString(resId)
         else appContext.getString(resId, *args)
 
-    init {
-        viewModelScope.launch {
-            // First time load or seed DB
-            val account = repository.getAccountState()
-            _accountState.value = account
-            _runsCleared.value = account.totalRunsCleared
-            _runsLosses.value = account.totalLosses
+    /** Reads the account and the stored run once, when the app opens. */
+    @VisibleForTesting
+    internal val startup: Job = viewModelScope.launch {
+        // First time load or seed DB
+        val account = repository.getAccountState()
+        _accountState.value = account
+        _runsCleared.value = account.totalRunsCleared
+        _runsLosses.value = account.totalLosses
 
-            // Resume run if active
-            val activeRun = repository.getActiveRun()
-            if (activeRun != null && activeRun.isRunActive) {
-                resumeRun(activeRun)
-            }
+        // Resume run if active
+        val activeRun = repository.getActiveRun()
+        if (activeRun != null && activeRun.isRunActive) {
+            resumeRun(activeRun)
         }
     }
 
@@ -411,6 +411,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun startNewRun(tier: Int = 0) {
         viewModelScope.launch {
+            // Otherwise the save below is read back as a run to resume, and tonight ends at Day.
+            startup.join()
             _tier.value = tier.coerceIn(0, highestTier)
             _currentNight.value = 1
             _coreMaxHp.value = 100 + if (hasUpgrade("core_mhp")) 20 else 0

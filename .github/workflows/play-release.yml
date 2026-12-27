@@ -100,6 +100,15 @@ jobs:
           cp app/build/outputs/bundle/release/app-release.aab "$AAB"
           echo "AAB=$AAB" >> "$GITHUB_ENV"
 
+      - name: 시험 보고서
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports
+          path: app/build/reports/tests/
+          if-no-files-found: ignore
+          retention-days: 7
+
       - uses: actions/upload-artifact@v4
         with:
           name: nightseed-play-${{ steps.ver.outputs.version }}
