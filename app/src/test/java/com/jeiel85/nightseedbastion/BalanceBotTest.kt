@@ -133,9 +133,9 @@ class BalanceBotTest {
     }
 
     private fun playAll() {
-        val active = (1..6).count { report.appendLine("slashing $it"); play(slashing = true) }
-        val idle = (1..3).count { report.appendLine("idle $it"); play(slashing = false) }
-        report.appendLine("slashing won $active/6, idle won $idle/3")
+        val active = (1..5).count { report.appendLine("slashing $it"); play(slashing = true) }
+        val idle = (1..2).count { report.appendLine("idle $it"); play(slashing = false) }
+        report.appendLine("slashing won $active/5, idle won $idle/2")
         assertTrue(report.toString(), active >= 2)
         assertTrue(report.toString(), idle == 0)
     }

@@ -43,8 +43,8 @@ class Blessings(ids: List<String> = emptyList()) {
     fun held(): List<Pair<Blessing, Int>> = Blessing.entries.filter { get(it) > 0 }.map { it to get(it) }
 
     val maxCharges: Int get() = 3 + get(Blessing.CHARGE)
-    val chargePerTick: Float get() = (1f + 0.25f * get(Blessing.SWIFT)) / 42f
-    val slashDamage: Float get() = 26f * (1f + 0.25f * get(Blessing.EDGE))
+    val chargePerTick: Float get() = (1f + 0.25f * get(Blessing.SWIFT)) / 50f
+    val slashDamage: Float get() = 23f * (1f + 0.25f * get(Blessing.EDGE))
     val slashStunTicks: Int get() = 18 * get(Blessing.FROST)
     /** Share of the slash repeated by the afterimage; 0 without it. */
     val echo: Float get() = 0.4f * get(Blessing.TWIN)
@@ -73,7 +73,7 @@ class Blessings(ids: List<String> = emptyList()) {
 fun comboMultiplier(combo: Int): Float = 1f + (combo * 0.02f).coerceAtMost(1f)
 
 /** Moonlight needed for the next blessing after [taken] of them this run. */
-fun moonlightFor(taken: Int): Int = 16 + taken * 9
+fun moonlightFor(taken: Int): Int = 18 + taken * 14
 
 /** Distance from point p to the segment a-b, all in the battle's logical units. */
 fun distanceToPath(px: Float, py: Float, ax: Float, ay: Float, bx: Float, by: Float): Float {

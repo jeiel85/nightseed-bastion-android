@@ -171,7 +171,7 @@
     <string name="float_hero_revive">파수자 부활!</string>
     <string name="loss_core_breached">배스천 코어가 돌파당해 나이트시드에 오염되었습니다.</string>
     <string name="perfect_defense_bonus">\n완벽 방어! 배스천 코어가 피해를 받지 않았습니다: 사기 희망 +10!</string>
-    <string name="run_victory_summary">훌륭합니다! 월광 우물 배스천에서 7일 밤을 모두 버티고 나이트시드의 타락을 무력화하여 구원을 확보했습니다. 씨앗재 80과 계정 경험치 +150을 획득했습니다!%1$s</string>
+    <string name="run_victory_summary">훌륭합니다! 월광 우물 배스천에서 7일 밤을 모두 버티고 나이트시드의 타락을 무력화하여 구원을 확보했습니다. 씨앗재 %2$d과 계정 경험치 +150을 획득했습니다!%1$s</string>
     <string name="run_loss_summary">패배. %1$s\n%2$d번째 밤까지 버텼습니다. 씨앗재 %3$d을 보존하고 계정 경험치 +%4$d을 획득했습니다.</string>
 
     <string name="hope_label">희망</string>
@@ -222,4 +222,6 @@
     <string name="blessing_comet_desc">폭발이 훨씬 넓고 강해집니다.</string>
     <string name="blessing_eclipse">개기월식</string>
     <string name="blessing_eclipse_desc">월식이 25연격 대신 15연격마다 일어납니다.</string>
+    <string name="moon_tier">월상 %1$d</string>
+    <string name="moon_tier_effect">적 체력 +%1$d%% · 씨앗재 +%2$d%%</string>
 </resources>

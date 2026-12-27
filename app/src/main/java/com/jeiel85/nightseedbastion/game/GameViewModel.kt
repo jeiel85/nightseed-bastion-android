@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.UUID
+import kotlin.math.pow
 import kotlin.random.Random
 
 enum class GameScreen {
@@ -66,6 +67,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     // and ask before a new run overwrites it.
     private val _hasSavedRun = MutableStateFlow(false)
     val hasSavedRun: StateFlow<Boolean> = _hasSavedRun.asStateFlow()
+
+    /** Moon tier of the current run: 0 is the first moon, each cleared run opens the next. */
+    private val _tier = MutableStateFlow(0)
+    val tier: StateFlow<Int> = _tier.asStateFlow()
 
     // Run-Specific States
     private val _currentNight = MutableStateFlow(1)
@@ -335,6 +340,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         // spent, and whether a dawn reward is still waiting to be chosen.
         val phase = readRunPhase(run.runLogJson)
         setBlessings(phase.blessings)
+        _tier.value = phase.tier
         if (phase.duskNight == run.currentNight) {
             lastDuskNight = run.currentNight
             _duskBargainOptions.value = phase.duskBargainIds.filter { it in BARGAIN_IDS }.map { getBargainById(it) }
@@ -386,8 +392,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun startNewRun() {
+    val highestTier: Int get() = _runsCleared.value.coerceAtMost(MAX_TIER)
+
+    fun startNewRun(tier: Int = 0) {
         viewModelScope.launch {
+            _tier.value = tier.coerceIn(0, highestTier)
             _currentNight.value = 1
             _coreMaxHp.value = 100 + if (hasUpgrade("core_mhp")) 20 else 0
             _coreHp.value = _coreMaxHp.value
@@ -430,7 +439,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 bargainTakenNight = if (duskRolled && _spentBargainThisDusk.value) night else -1,
                 dawnPendingNight = if (dawnRewardPending) night else -1,
                 dawnRewardIds = if (dawnRewardPending) _dawnRewardOptions.value.map { it.id } else emptyList(),
-                blessings = blessings.toIds()
+                blessings = blessings.toIds(),
+                tier = _tier.value
             )
         ) ?: "[]"
 
@@ -589,7 +599,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
             "lantern_oath" -> {
                 // The oath's elites join tonight's wave too, not only later nights.
-                _upcomingEnemies.value = _upcomingEnemies.value + List(OATH_ELITES_PER_NIGHT) { newOathElite() }
+                _upcomingEnemies.value = _upcomingEnemies.value + List(OATH_ELITES_PER_NIGHT) { newOathElite().toughenedFor(_currentNight.value, _tier.value) }
             }
         }
         viewModelScope.launch { saveCurrentRunState(active = true) }
@@ -747,8 +757,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 enemy.slowedTimer--
                 if (enemy.slowedTimer <= 0) {
                     enemy.isSlowed = false
-                    enemy.speed = enemy.type.baseSpeed
-                }
+                                    }
             }
 
             // Nightseed Herald Boss warp & root ability
@@ -1153,7 +1162,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
         // A clean kill pays part of the charge back, so a good line leads into the next one.
         val kills = hit.count { it.currentHp <= 0 }
-        _slashCharges.value = minOf(blessings.maxCharges.toFloat(), _slashCharges.value + kills * 0.34f)
+        _slashCharges.value = minOf(blessings.maxCharges.toFloat(), _slashCharges.value + kills * 0.3f)
         emit(BattleEvent.Slash(ax, ay, bx, by, hit.size, echo))
     }
 
@@ -1347,6 +1356,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     // WIN / LOSS RESOLUTION
     // -------------------------------------------------------------
 
+    private fun tierAsh(base: Int): Int = base + base * _tier.value / 4
+
     private fun triggerVictory() {
         gameLoopJob?.cancel()
         _nightVictory.value = true
@@ -1363,14 +1374,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             if (_currentNight.value >= 7) {
                 // Total Run victory
                 _runsCleared.value += 1
+                val ash = tierAsh(80)
                 val updatedAccount = _accountState.value.copy(
-                    seedAsh = _accountState.value.seedAsh + 80,
+                    seedAsh = _accountState.value.seedAsh + ash,
                     accountExp = _accountState.value.accountExp + 150,
                     totalRunsCleared = _runsCleared.value
                 )
                 repository.saveAccountState(updatedAccount)
                 _accountState.value = updatedAccount
-                _runStatsSummary.value = s(R.string.run_victory_summary, hopeBonusText)
+                _runStatsSummary.value = s(R.string.run_victory_summary, hopeBonusText, ash)
                 repository.clearActiveRun()
                 _hasSavedRun.value = false
                 _currentScreen.value = GameScreen.VICTORY_SCREEN
@@ -1395,7 +1407,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
         viewModelScope.launch {
             _runsLosses.value += 1
-            val partialSeedAshReward = _currentNight.value * 6 // 6 Seed Ash per survived Night
+            val partialSeedAshReward = tierAsh(_currentNight.value * 6) // 6 Seed Ash per survived Night
             val partialExpReward = _currentNight.value * 20 // 20 Exp per survived Night
             val updatedAccount = _accountState.value.copy(
                 seedAsh = _accountState.value.seedAsh + partialSeedAshReward,
@@ -1560,18 +1572,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     type = decideEnemyTypeForUpcoming(i, total),
                     lane = PlayLane.entries.random(),
                     progress = 0f
-                ).toughenedFor(night)
+                ).toughenedFor(night, _tier.value)
             )
         }
         // A champion leads the last pack of every other night until the Herald comes.
         if (night in CHAMPION_NIGHTS) {
             val type = if (night >= 5) EnemyType.GRAVE_BRUTE else EnemyType.LANTERN_EATER
             val at = (list.size - packSize(night)).coerceAtLeast(0)
-            list[at] = EnemyInstance(UUID.randomUUID().toString(), type, PlayLane.CENTER, isChampion = true).toughenedFor(night)
+            list[at] = EnemyInstance(UUID.randomUUID().toString(), type, PlayLane.CENTER, isChampion = true).toughenedFor(night, _tier.value)
         }
         // While Lantern Oath is in force, 3 extra elites close every night's wave
         if (_activeBargains.value.any { it.id == "lantern_oath" }) {
-            repeat(OATH_ELITES_PER_NIGHT) { list.add(newOathElite().toughenedFor(night)) }
+            repeat(OATH_ELITES_PER_NIGHT) { list.add(newOathElite().toughenedFor(night, _tier.value)) }
         }
         _upcomingEnemies.value = list
     }
@@ -1697,23 +1709,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         private const val STRIKE_WARNING = 38
         val CHAMPION_NIGHTS = setOf(3, 5, 6)
 
-        fun waveSize(night: Int): Int = 14 + night * 10
-        fun packSize(night: Int): Int = 3 + night / 2
-
-        /** Later nights bring tougher monsters; champions and the Herald are built to outlast a few combos. */
-        internal fun EnemyInstance.toughenedFor(night: Int): EnemyInstance {
-            val hp = (type.maxHp * (1f + 0.17f * (night - 1)) * (if (isChampion) 5f else 1f) * (if (type.isBoss) 2.2f else 1f)).toInt()
-            return copy(maxHp = hp, currentHp = hp)
-        }
-        val BARGAIN_IDS = listOf("blood_mortar", "hungry_walls", "ashen_tithe", "lantern_oath")
+        fun waveSize(night: Int): Int = 16 + night * 14
+        fun packSize(night: Int): Int = 3 + night * 3 / 4
+        const val MAX_TIER = 10
 
         /**
-         * Chance per battle tick that the hero gains 1 Ember next to a brazier of
-         * [level]: 0.12 at level 1, +25% per extra level, halved by a Lantern Eater.
+         * Every night is about a quarter tougher than the last, and every moon tier adds a fifth on top.
+         * Champions and the Herald are built to outlast a few combos.
          */
-        internal fun brazierEmberChance(level: Int, lanternEaterPresent: Boolean): Float {
-            val base = 0.12f * (1f + 0.25f * (level - 1))
-            return if (lanternEaterPresent) base / 2f else base
+        internal fun EnemyInstance.toughenedFor(night: Int, tier: Int): EnemyInstance {
+            val role = (if (isChampion) 5f else 1f) * (if (type.isBoss) 2.4f else 1f)
+            val hp = (type.maxHp * 1.27f.pow(night - 1) * (1f + 0.2f * tier) * role).toInt()
+            return copy(maxHp = hp, currentHp = hp, speed = type.baseSpeed * (1f + 0.045f * (night - 1) + 0.03f * tier), tier = tier)
         }
     }
 }
@@ -1735,5 +1742,6 @@ data class RunPhaseSaveModel(
     val bargainTakenNight: Int = -1,
     val dawnPendingNight: Int = -1,
     val dawnRewardIds: List<String> = emptyList(),
-    val blessings: List<String> = emptyList()
+    val blessings: List<String> = emptyList(),
+    val tier: Int = 0
 )

@@ -65,6 +65,8 @@ fun MainMenuScreen(viewModel: GameViewModel, modifier: Modifier = Modifier) {
     var page by remember { mutableStateOf(MenuPage.HOME) }
     var showHowToPlay by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    // The next moon opens with every cleared run; the newest one is preselected.
+    var tier by remember(account.totalRunsCleared) { mutableStateOf(viewModel.highestTier) }
     var confirmNewRun by remember { mutableStateOf(false) }
 
     // Back closes an open page first; on the title it falls through and leaves the app.
@@ -86,7 +88,7 @@ fun MainMenuScreen(viewModel: GameViewModel, modifier: Modifier = Modifier) {
             body = stringResource(R.string.new_run_confirm_desc, savedNight),
             confirm = stringResource(R.string.new_run_confirm_yes),
             cancel = stringResource(R.string.cancel),
-            onConfirm = { confirmNewRun = false; viewModel.startNewRun() },
+            onConfirm = { confirmNewRun = false; viewModel.startNewRun(tier) },
             onDismiss = { confirmNewRun = false },
             confirmModifier = Modifier.testTag("new_run_confirm_button"),
         )
@@ -98,7 +100,10 @@ fun MainMenuScreen(viewModel: GameViewModel, modifier: Modifier = Modifier) {
                 account = account,
                 savedNight = savedNight.takeIf { hasSavedRun },
                 onContinue = { viewModel.continueRun() },
-                onStart = { if (hasSavedRun) confirmNewRun = true else viewModel.startNewRun() },
+                onStart = { if (hasSavedRun) confirmNewRun = true else viewModel.startNewRun(tier) },
+                tier = tier,
+                highestTier = viewModel.highestTier,
+                onTier = { tier = it },
                 onForge = { page = MenuPage.FORGE },
                 onCodex = { page = MenuPage.CODEX },
                 onHowTo = { showHowToPlay = true },
@@ -116,6 +121,9 @@ private fun TitlePage(
     savedNight: Int?,
     onContinue: () -> Unit,
     onStart: () -> Unit,
+    tier: Int,
+    highestTier: Int,
+    onTier: (Int) -> Unit,
     onForge: () -> Unit,
     onCodex: () -> Unit,
     onHowTo: () -> Unit,
@@ -140,6 +148,16 @@ private fun TitlePage(
                 stringResource(R.string.start_defense_run), onStart, Modifier.fillMaxWidth().testTag("start_run_button"),
                 tone = if (savedNight != null) ButtonTone.QUIET else ButtonTone.PRIMARY,
             )
+            if (highestTier > 0) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    NightButton("−", { onTier(tier - 1) }, Modifier.width(56.dp), ButtonTone.QUIET, enabled = tier > 0)
+                    Column(Modifier.weight(1f).nightPanel(edge = Night.Violet).padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(stringResource(R.string.moon_tier, tier), color = Night.Moon, style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.moon_tier_effect, tier * 20, tier * 25), color = Night.Text, style = MaterialTheme.typography.labelMedium)
+                    }
+                    NightButton("+", { onTier(tier + 1) }, Modifier.width(56.dp).testTag("tier_up"), ButtonTone.QUIET, enabled = tier < highestTier)
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MenuTile(R.drawable.nb_icon_ash, stringResource(R.string.seed_ash_forge), onForge, Modifier.weight(1f).testTag("forge_btn"))
                 MenuTile(R.drawable.nb_icon_codex, stringResource(R.string.codex_archive), onCodex, Modifier.weight(1f).testTag("codex_btn"))

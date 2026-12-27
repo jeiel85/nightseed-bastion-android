@@ -171,7 +171,7 @@
     <string name="float_hero_revive">WARDEN REVIVED!</string>
     <string name="loss_core_breached">The Bastion Core was breached and corrupted by the Nightseed.</string>
     <string name="perfect_defense_bonus">\nPerfect Defense! Bastion Core took no damage: +10 Morale Hope!</string>
-    <string name="run_victory_summary">Magnificent! You withstood all 7 nights at the Moonwell Bastion, neutralizing the corruption of the Nightseed and securing salvation. You earned 80 Seed Ash and +150 Account Exp!%1$s</string>
+    <string name="run_victory_summary">Magnificent! You withstood all 7 nights at the Moonwell Bastion, neutralizing the corruption of the Nightseed and securing salvation. You earned %2$d Seed Ash and +150 Account Exp!%1$s</string>
     <string name="run_loss_summary">Defeat. %1$s\nSurvived until Night %2$d. Retained %3$d Seed Ash and earned +%4$d Account Exp.</string>
 
     <string name="hope_label">Hope</string>
@@ -222,4 +222,6 @@
     <string name="blessing_comet_desc">Explosions grow far wider and stronger.</string>
     <string name="blessing_eclipse">Total Eclipse</string>
     <string name="blessing_eclipse_desc">Surges come every 15 hits instead of 25.</string>
+    <string name="moon_tier">Moon Tier %1$d</string>
+    <string name="moon_tier_effect">Enemy HP +%1$d%% · Seed Ash +%2$d%%</string>
 </resources>

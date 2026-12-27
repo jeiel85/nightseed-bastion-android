@@ -92,9 +92,10 @@ data class EnemyInstance(
     var specialAbilityCooldown: Int = 50, // Hex Archer or Herald special cooldown
     val isChampion: Boolean = false, // Bigger, tougher, strikes the ground, always pays a blessing
     var strikeTicks: Int = 0,
+    val tier: Int = 0,
     var slainBySlash: Boolean = false
 ) {
-    val damage: Int get() = if (isChampion) type.baseDamage * 2 else type.baseDamage
+    val damage: Int get() = (type.baseDamage + tier / 3) * if (isChampion) 2 else 1
 }
 
 data class DuskBargain(
