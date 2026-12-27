@@ -59,7 +59,7 @@
 | 2차 플랫폼 | iOS (안드로이드 파이프라인 안정화 후) |
 | 1차 언어 | 한국어 |
 | 2차 언어 | English |
-| 현재 단계 | Android 네이티브 구현 진행 중 · Play Console 비공개 테스트(alpha) · v1.0.9 (vc12) |
+| 현재 단계 | Android 네이티브 구현 진행 중 · Play Console 비공개 테스트(alpha) · v1.1.0 (vc13) |
 
 ---
 

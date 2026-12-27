@@ -1,5 +1,11 @@
 # HISTORY.md
 
+## 2026-12-27 (v1.1.0 릴리스)
+
+- 작업: 사용자 승인에 따라 개편(PR #10)과 수익화(PR #11)를 합치고 v1.1.0 (vc13)을 비공개 테스트에 올림. 광고 ID는 시험용
+- 변경 파일: `app/build.gradle.kts`, `docs/release-notes/NightseedBastion-v1.1.0-vc13-release-notes.txt`, `README.md`, `CHANGELOG.md`
+- 후속 작업: 실제 광고 ID, `remove_ads` 상품 등록, 실기기 확인(`docs/MONETIZATION.md`)
+
 ## 2026-12-27 (수익화)
 
 - 작업: 고를 수 있는 보상형 광고 세 곳과 광고 제거 1회 구매 (버전·태그는 정하지 않음, 광고 ID는 Google 시험용)
