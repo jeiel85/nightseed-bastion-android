@@ -128,6 +128,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val _battleHeroHp = MutableStateFlow(100f)
     val battleHeroHp: StateFlow<Float> = _battleHeroHp.asStateFlow()
 
+    // Counts the Warden's auto-attacks so the battle screen can play one swing per hit.
+    private val _heroSwings = MutableStateFlow(0)
+    val heroSwings: StateFlow<Int> = _heroSwings.asStateFlow()
+
     private val _heroDashing = MutableStateFlow(false)
     val heroDashing: StateFlow<Boolean> = _heroDashing.asStateFlow()
 
@@ -705,7 +709,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         // Warp lane
                         val newLane = PlayLane.entries.filter { it != enemy.lane }.random()
                         val oldX = getLaneX(enemy.lane)
-                        val oldY = 50f + 700f * (enemy.progress / 100f)
+                        val oldY = fieldY(enemy.progress)
                         texts.add(FloatingText(s(R.string.float_boss_warps), oldX, oldY, 0xFFE040FB))
                         enemy.progress = (enemy.progress - 5f).coerceAtLeast(0f)
                         enemy.lane = newLane
@@ -723,7 +727,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                             val roots = _rootedBuildings.value.toMutableMap()
                             roots[targetKey] = 240 // 8s root disable
                             _rootedBuildings.value = roots
-                            texts.add(FloatingText(s(R.string.float_tower_rooted), getLaneX(lane), 700f - getPosOffset(pos), 0xFFFF3333))
+                            texts.add(FloatingText(s(R.string.float_tower_rooted), getLaneX(lane), fieldY(getPosProgress(pos)), 0xFFFF3333))
                         } else {
                             _coreHp.value = maxOf(0, _coreHp.value - 10)
                             coreDamagedThisNight = true
@@ -748,9 +752,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     val baseDmg = (enemy.type.baseDamage * multiplier).toInt()
                     isBlocked.currentHp -= baseDmg
                     val floatTextStr = if (enemy.type == EnemyType.GRAVE_BRUTE) s(R.string.float_crush_damage, baseDmg) else "-$baseDmg"
-                    texts.add(FloatingText(floatTextStr, getLaneX(enemy.lane), 700f - getPosOffset(isBlocked.position), 0xFFFF5555))
+                    texts.add(FloatingText(floatTextStr, getLaneX(enemy.lane), fieldY(getPosProgress(isBlocked.position)), 0xFFFF5555))
                     if (isBlocked.currentHp <= 0) {
-                        texts.add(FloatingText(s(R.string.float_wall_destroyed), getLaneX(enemy.lane), 700f - getPosOffset(isBlocked.position), 0xFFFFCC00))
+                        texts.add(FloatingText(s(R.string.float_wall_destroyed), getLaneX(enemy.lane), fieldY(getPosProgress(isBlocked.position)), 0xFFFFCC00))
                         val key = "${isBlocked.lane.name}_${isBlocked.position.name}"
                         val updatedMap = _placedBuildings.value.toMutableMap()
                         updatedMap.remove(key)
@@ -773,9 +777,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                                 val building = _placedBuildings.value[targetKey]
                                 if (building != null && building.currentHp > 0) {
                                     building.currentHp -= 5
-                                    texts.add(FloatingText("🏹 -5", getLaneX(enemy.lane), 700f - getPosOffset(targetPos), 0xFFFF7733))
+                                    texts.add(FloatingText("-5", getLaneX(enemy.lane), fieldY(getPosProgress(targetPos)), 0xFFFF7733))
                                     if (building.currentHp <= 0) {
-                                        texts.add(FloatingText(s(R.string.float_building_destroyed), getLaneX(enemy.lane), 700f - getPosOffset(targetPos), 0xFFFFCC00))
+                                        texts.add(FloatingText(s(R.string.float_building_destroyed), getLaneX(enemy.lane), fieldY(getPosProgress(targetPos)), 0xFFFFCC00))
                                         val updatedMap = _placedBuildings.value.toMutableMap()
                                         updatedMap.remove(targetKey)
                                         _placedBuildings.value = updatedMap
@@ -811,7 +815,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     if (snarePos != null) {
                         val trapKey = "${enemy.lane.name}_${snarePos.name}"
                         val blastCenter = getPosProgress(snarePos)
-                        texts.add(FloatingText(s(R.string.float_snare_triggered), getLaneX(enemy.lane), 50f + 700f * (enemy.progress / 100f), 0xFF00FFCC))
+                        texts.add(FloatingText(s(R.string.float_snare_triggered), getLaneX(enemy.lane), fieldY(enemy.progress), 0xFF00FFCC))
                         enemiesSnapshot.forEach { other ->
                             if (other.lane == enemy.lane && other.progress in (blastCenter - 20f)..(blastCenter + 5f)) {
                                 other.currentHp -= 40
@@ -840,7 +844,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                             texts.add(FloatingText(s(R.string.float_last_lantern), 350f, 750f, 0xFFFFCC00))
                             currentEnemies.forEach { other ->
                                 other.currentHp -= 50
-                                val oY = 50f + 700f * (other.progress / 100f)
+                                val oY = fieldY(other.progress)
                                 texts.add(FloatingText(s(R.string.float_passive_damage), getLaneX(other.lane) + Random.nextInt(-10, 10), oY + Random.nextInt(-10, 10), 0xFFFFCC00))
                             }
                             viewModelScope.launch {
@@ -865,7 +869,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             val emberGot = enemy.type.emberReward
             _ember.value = minOf(100, _ember.value + emberGot)
             _moonshards.value += Random.nextInt(1, 4)
-            texts.add(FloatingText(s(R.string.float_ember_gain, emberGot), getLaneX(enemy.lane) + Random.nextInt(-30, 30), 800f * (enemy.progress / 100f), 0xFFFFAA00))
+            texts.add(FloatingText(s(R.string.float_ember_gain, emberGot), getLaneX(enemy.lane) + Random.nextInt(-30, 30), fieldY(enemy.progress), 0xFFFFAA00))
         }
         currentEnemies.removeAll(deadEnemies)
 
@@ -886,7 +890,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         // Reload time shrinks with tower level (~0.6s at L1 down to ~0.4s at L3)
                         towerCooldowns[key] = maxOf(8, 22 - b.level * 3)
                         val projX = getLaneX(b.lane)
-                        val projY = 800f * (getPosProgress(b.position) / 100f)
+                        val projY = fieldY(getPosProgress(b.position))
                         currentProj.add(
                             CombatProjectile(
                                 id = UUID.randomUUID().toString(),
@@ -914,7 +918,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             val targetX = getLaneX(tar.lane)
-            val targetY = 800f * (tar.progress / 100f)
+            val targetY = fieldY(tar.progress)
 
             val dx = targetX - p.currentX
             val dy = targetY - p.currentY
@@ -984,7 +988,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             // 6b. Contact damage: enemies pressing the hero bite back
             val contacting = currentEnemies.filter {
                 it.lane == activeHeroLane && it.currentHp > 0 && !it.isStunned &&
-                    Math.abs(800f * (it.progress / 100f) - heroLogicalY) < 55f
+                    Math.abs(fieldY(it.progress) - heroLogicalY) < 55f
             }
             if (contacting.isNotEmpty() && heroHitCooldown <= 0) {
                 val biter = contacting.maxByOrNull { it.type.baseDamage }!!
@@ -1006,15 +1010,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
             // 6c. Auto-attack nearest enemy on a steady cooldown
             val nearestToHero = currentEnemies.filter { it.lane == activeHeroLane && it.currentHp > 0 }
-                .minByOrNull { Math.abs(800f * (it.progress / 100f) - heroLogicalY) }
+                .minByOrNull { Math.abs(fieldY(it.progress) - heroLogicalY) }
             if (nearestToHero != null && heroAttackCooldown <= 0) {
-                val distY = Math.abs(800f * (nearestToHero.progress / 100f) - heroLogicalY)
+                val distY = Math.abs(fieldY(nearestToHero.progress) - heroLogicalY)
                 if (distY < 120f) {
                     val damageMod = if (_lastLanternActive.value) 2.0f else 1.0f
                     val rawDmg = (12f * _heroAtkBonus.value * damageMod).toInt()
                     nearestToHero.currentHp -= rawDmg
+                    _heroSwings.value += 1
                     heroAttackCooldown = if (_lastLanternActive.value) 6 else 12 // lantern = double rate
-                    texts.add(FloatingText("⚔️ -$rawDmg", getLaneX(nearestToHero.lane), 800f * (nearestToHero.progress / 100f), 0xFFE0F0FF))
+                    texts.add(FloatingText("-$rawDmg", getLaneX(nearestToHero.lane), fieldY(nearestToHero.progress), 0xFFE0F0FF))
                 }
             }
         }
@@ -1068,10 +1073,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
             // Lunge toward the nearest hostile ahead in this lane for impact
             val lungeTarget = current
-                .filter { it.lane == activeLane && it.currentHp > 0 && 800f * (it.progress / 100f) <= _battleHeroY.value }
+                .filter { it.lane == activeLane && it.currentHp > 0 && fieldY(it.progress) <= _battleHeroY.value }
                 .maxByOrNull { it.progress }
             if (lungeTarget != null) {
-                _battleHeroTargetY.value = (800f * (lungeTarget.progress / 100f) + 30f).coerceIn(180f, 850f)
+                _battleHeroTargetY.value = (fieldY(lungeTarget.progress) + 30f).coerceIn(180f, 850f)
                 _battleHeroTargetX.value = getLaneX(activeLane).coerceIn(40f, 660f)
             }
             // Punchy feedback (screen flash/shake)
@@ -1080,12 +1085,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             texts.add(FloatingText(s(R.string.float_mooncut_slash), _battleHeroX.value, _battleHeroY.value - 40f, 0xFF00FFCC))
 
             current.forEach { enemy ->
-                if (enemy.lane == activeLane && Math.abs(800f * (enemy.progress / 100f) - _battleHeroY.value) < 320f) {
+                if (enemy.lane == activeLane && Math.abs(fieldY(enemy.progress) - _battleHeroY.value) < 320f) {
                     val damageVal = (50f * _heroAtkBonus.value).toInt()
                     enemy.currentHp -= damageVal
                     enemy.isStunned = true
                     enemy.stunnedTimer = 75 // 2.5 seconds
-                    texts.add(FloatingText(s(R.string.float_stun_damage, damageVal), getLaneX(enemy.lane), 800f * (enemy.progress / 100f), 0xFF55FFFF))
+                    texts.add(FloatingText(s(R.string.float_stun_damage, damageVal), getLaneX(enemy.lane), fieldY(enemy.progress), 0xFF55FFFF))
                 }
             }
 
@@ -1305,13 +1310,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun getPosOffset(pos: SlotPosition): Float {
-        return when (pos) {
-            SlotPosition.OUTER -> 320f
-            SlotPosition.MID -> 160f
-            SlotPosition.INNER -> 0f
-        }
-    }
+    /** Logical y of a point on a lane. The whole battle shares this one scale (see BattleGeometry). */
+    private fun fieldY(progress: Float): Float = 8f * progress
 
     private fun getSpawnDelayTicks(): Int {
         val baseDelay = 120 - (_currentNight.value * 12)
@@ -1474,7 +1474,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _placedBuildings.value.forEach { (_, b) ->
             if (b.type == BuildingType.EMBER_BRAZIER) {
                 val bX = getLaneX(b.lane)
-                val bY = 800f * (getPosProgress(b.position) / 100f)
+                val bY = fieldY(getPosProgress(b.position))
                 val dist = Math.hypot((bX - x).toDouble(), (bY - y).toDouble()).toFloat()
                 if (dist < 180f && b.level > best) best = b.level
             }

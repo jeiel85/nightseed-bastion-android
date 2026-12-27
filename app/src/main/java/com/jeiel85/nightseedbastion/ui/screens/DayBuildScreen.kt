@@ -1,783 +1,297 @@
 package com.jeiel85.nightseedbastion.ui.screens
 
+import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.jeiel85.nightseedbastion.data.*
-import com.jeiel85.nightseedbastion.game.GameViewModel
-import androidx.compose.animation.core.*
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.stringResource
-import android.content.res.Configuration
 import com.jeiel85.nightseedbastion.R
+import com.jeiel85.nightseedbastion.game.GameViewModel
+import com.jeiel85.nightseedbastion.ui.components.*
+import com.jeiel85.nightseedbastion.ui.theme.Night
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.jeiel85.nightseedbastion.data.BuildingInstance
+import com.jeiel85.nightseedbastion.data.BuildingType
+import com.jeiel85.nightseedbastion.data.PlayLane
+import com.jeiel85.nightseedbastion.data.SlotPosition
+import com.jeiel85.nightseedbastion.ui.art
+import com.jeiel85.nightseedbastion.ui.battle.ArenaBox
+import com.jeiel85.nightseedbastion.ui.battle.BattleGeometry
+import com.jeiel85.nightseedbastion.ui.battle.drawFieldBackground
+import com.jeiel85.nightseedbastion.ui.battle.drawStructure
+import com.jeiel85.nightseedbastion.ui.battle.rememberBuildingSprites
+import com.jeiel85.nightseedbastion.ui.battle.rememberGlow
 import com.jeiel85.nightseedbastion.ui.localizedDescription
 import com.jeiel85.nightseedbastion.ui.localizedName
+import kotlin.math.PI
+import kotlin.math.sin
 
-@OptIn(ExperimentalMaterial3Api::class)
+private typealias Slot = Pair<PlayLane, SlotPosition>
+
+private const val REPAIR_COST = 25
+
+/** Day: the same field as the night battle, in daylight, with nine places to build on. */
 @Composable
-fun DayBuildScreen(
-    viewModel: GameViewModel,
-    modifier: Modifier = Modifier
-) {
-    val currentNight by viewModel.currentNight.collectAsState()
+fun DayBuildScreen(viewModel: GameViewModel, modifier: Modifier = Modifier) {
+    val night by viewModel.currentNight.collectAsState()
     val coreHp by viewModel.coreHp.collectAsState()
     val coreMaxHp by viewModel.coreMaxHp.collectAsState()
-    val moonshards by viewModel.moonshards.collectAsState()
+    val shards by viewModel.moonshards.collectAsState()
     val hope by viewModel.hope.collectAsState()
-    val placedBuildings by viewModel.placedBuildings.collectAsState()
+    val placed by viewModel.placedBuildings.collectAsState()
 
-    val configuration = LocalConfiguration.current
-    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    var selected by remember { mutableStateOf<Slot?>(null) }
+    var askRepair by remember { mutableStateOf(false) }
 
-    var activeDialogSlot by remember { mutableStateOf<Pair<PlayLane, SlotPosition>?>(null) }
-    var showCoreRepairAlert by remember { mutableStateOf(false) }
+    // Back closes the build panel first, then leaves for the menu (the run stays saved).
+    BackHandler { if (selected != null) selected = null else viewModel.exitToMainMenu() }
 
-    // Back leaves the active run for the main menu (the run stays saved and
-    // resumable). Open slot/repair AlertDialogs intercept back on their own.
-    BackHandler { viewModel.exitToMainMenu() }
+    if (askRepair) {
+        ConfirmDialog(
+            title = stringResource(R.string.core_retrofit_title),
+            body = stringResource(R.string.core_retrofit_desc),
+            confirm = stringResource(R.string.repair_25_shards),
+            cancel = stringResource(R.string.cancel),
+            onConfirm = { viewModel.repairCoreProgressive(); askRepair = false },
+            onDismiss = { askRepair = false },
+            enabled = shards >= REPAIR_COST && coreHp < coreMaxHp,
+            tone = ButtonTone.PRIMARY,
+        )
+    }
 
-    // Floating stardust background transition
-    val infiniteTransition = rememberInfiniteTransition(label = "stardust")
-    val starOffset by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1000f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(18000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "starOffset"
-    )
-
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(CosmicBlack, Color(0xFF0F121E))
+    val hud = @Composable { m: Modifier ->
+        Column(m.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f).nightPanel(alpha = 0.82f).padding(horizontal = 12.dp, vertical = 6.dp)) {
+                    Text(stringResource(R.string.day_before_night, night), color = Night.Moon, style = MaterialTheme.typography.titleMedium)
+                    NightTrack(night, 7, Modifier.padding(top = 3.dp))
+                }
+                NightButton(stringResource(R.string.exit), { viewModel.exitToMainMenu() }, tone = ButtonTone.QUIET)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                StatChip(
+                    R.drawable.nb_icon_core, "$coreHp/$coreMaxHp", stringResource(R.string.core_life),
+                    Modifier.weight(1.15f).clickable(role = Role.Button) { askRepair = true },
+                    if (coreHp < coreMaxHp * 0.3f) Night.Blood else Night.Text,
                 )
+                StatChip(R.drawable.nb_icon_shard, "$shards", stringResource(R.string.moonshards), Modifier.weight(1f), Night.Moon)
+                StatChip(R.drawable.nb_icon_hope, "$hope", stringResource(R.string.hope_label), Modifier.weight(0.9f), Night.Moonlight)
+            }
+        }
+    }
+    val controls = @Composable { m: Modifier ->
+        val slot = selected
+        if (slot == null) {
+            NightButton(
+                stringResource(R.string.initiate_dusk), { viewModel.triggerBeginDusk() },
+                m.fillMaxWidth().testTag("begin_dusk_button"),
             )
-            .drawBehind {
-                val rand = kotlin.random.Random(88)
-                for (i in 0..25) {
-                    val starX = rand.nextFloat() * size.width
-                    val starY = (rand.nextFloat() * size.height - starOffset) % size.height
-                    drawCircle(
-                        color = MoonGold.copy(alpha = 0.28f),
-                        radius = rand.nextFloat() * 2.5f + 1f,
-                        center = Offset(starX, if (starY < 0) starY + size.height else starY)
+        } else {
+            val (lane, position) = slot
+            val building = placed["${lane.name}_${position.name}"]
+            Column(m.fillMaxWidth().nightPanel(alpha = 0.96f).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    stringResource(R.string.slot_location, lane.localizedName(), position.localizedName()),
+                    color = Night.Mute, style = MaterialTheme.typography.labelMedium,
+                )
+                if (building == null) {
+                    BuildPanel(shards, onClose = { selected = null }) { type ->
+                        viewModel.buildBuilding(lane, position, type)
+                        selected = null
+                    }
+                } else {
+                    ManagePanel(
+                        building, shards,
+                        onUpgrade = { viewModel.upgradeBuilding(lane, position); selected = null },
+                        onDemolish = { viewModel.demolishBuilding(lane, position); selected = null },
+                        onClose = { selected = null },
                     )
                 }
             }
-            .systemBarsPadding()
-    ) {
+        }
+    }
+
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    Box(modifier.fillMaxSize().background(Night.Ink).systemBarsPadding()) {
         if (isLandscape) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Left Column: Builder HUD & Actions
-                Column(
-                    modifier = Modifier
-                        .weight(1.0f)
-                        .fillMaxHeight(),
-                    verticalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column {
-                                Text(
-                                    text = stringResource(R.string.nights_survived, currentNight - 1),
-                                    color = MoonGold,
-                                    fontWeight = FontWeight.Bold,
-                                    size = 11.sp
-                                )
-                                Text(
-                                    text = stringResource(R.string.day_build),
-                                    color = Color.White,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    size = 16.sp
-                                )
-                            }
-                            IconButton(
-                                onClick = { viewModel.exitToMainMenu() },
-                                modifier = Modifier.background(Color.White.copy(alpha = 0.05f), CircleShape).size(32.dp)
-                            ) {
-                                Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.exit), tint = ShadowCrimson, modifier = Modifier.size(16.dp))
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(6.dp))
-
-                        // Stack HUD Cards
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            // Core
-                            Card(
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFF161B2E)),
-                                modifier = Modifier.fillMaxWidth().border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(12.dp)),
-                                onClick = { showCoreRepairAlert = true }
-                            ) {
-                                Column(modifier = Modifier.padding(10.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Default.Favorite, contentDescription = "", tint = ShadowCrimson, size = 14.dp)
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(stringResource(R.string.core_life), color = Color.White.copy(alpha = 0.7f), size = 10.sp, fontWeight = FontWeight.SemiBold)
-                                    }
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text("$coreHp / $coreMaxHp", color = Color.White, fontWeight = FontWeight.Bold, size = 13.sp)
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    LinearProgressIndicator(
-                                        progress = { coreHp.toFloat() / coreMaxHp.toFloat() },
-                                        modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape),
-                                        color = ShadowCrimson,
-                                        trackColor = Color.White.copy(alpha = 0.1f)
-                                    )
-                                }
-                            }
-
-                            // Moonshards
-                            Card(
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFF161B2E)),
-                                modifier = Modifier.fillMaxWidth().border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(12.dp))
-                            ) {
-                                Column(modifier = Modifier.padding(10.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Default.Star, contentDescription = "", tint = MoonGold, size = 14.dp)
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(stringResource(R.string.moonshards), color = Color.White.copy(alpha = 0.7f), size = 10.sp, fontWeight = FontWeight.SemiBold)
-                                    }
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(stringResource(R.string.shards_amount, moonshards), color = MoonGold, fontWeight = FontWeight.Bold, size = 13.sp)
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Default.AddCircle, contentDescription = "", tint = CosmicTeal, size = 11.dp)
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text(stringResource(R.string.hope_amount, hope), color = CosmicTeal, size = 9.sp, fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Dusk action button at bottom of left column
-                    Button(
-                        onClick = { viewModel.triggerBeginDusk() },
-                        colors = ButtonDefaults.buttonColors(containerColor = NeonAmber),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(46.dp)
-                            .testTag("begin_dusk_button")
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Default.Warning, contentDescription = null, tint = CosmicBlack, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                stringResource(R.string.initiate_dusk),
-                                color = CosmicBlack,
-                                fontWeight = FontWeight.ExtraBold,
-                                size = 12.sp
-                            )
-                        }
-                    }
+            Row(Modifier.fillMaxSize().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    hud(Modifier)
+                    controls(Modifier)
                 }
-
-                // Right Column: Grid Map lanes
-                Column(
-                    modifier = Modifier
-                        .weight(2.2f)
-                        .fillMaxHeight()
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        PlayLane.entries.forEach { lane ->
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(Color(0xFF222944), RoundedCornerShape(6.dp))
-                                        .padding(4.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(lane.localizedName(), color = CosmicTeal, fontWeight = FontWeight.Bold, size = 10.sp)
-                                }
-
-                                SlotPosition.entries.forEach { slotPos ->
-                                    val key = "${lane.name}_${slotPos.name}"
-                                    val building = placedBuildings[key]
-
-                                    TactSlotWidget(
-                                        positionLabel = slotPos.localizedName(),
-                                        building = building,
-                                        onClick = { activeDialogSlot = Pair(lane, slotPos) },
-                                        modifier = Modifier.testTag("slot_${lane.name}_${slotPos.name}")
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
+                DayField(placed, selected, viewModel::getPosProgress, { selected = it }, Modifier.weight(1.3f).fillMaxHeight())
             }
         } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                // Day Phase Top Resource HUD
-                Column {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(
-                                text = stringResource(R.string.nights_survived, currentNight - 1),
-                                color = MoonGold,
-                                fontWeight = FontWeight.Bold,
-                                size = 12.sp
-                            )
-                            HorizontalDivider(modifier = Modifier.width(60.dp).height(1.dp).background(MoonGold))
-                            Text(
-                                text = stringResource(R.string.day_phase_build),
-                                color = Color.White,
-                                fontWeight = FontWeight.ExtraBold,
-                                size = 18.sp
-                            )
-                        }
+            DayField(placed, selected, viewModel::getPosProgress, { selected = it }, Modifier.fillMaxSize().padding(top = 100.dp, bottom = 60.dp))
+            hud(Modifier.align(Alignment.TopCenter).padding(8.dp))
+            controls(Modifier.align(Alignment.BottomCenter).padding(8.dp))
+        }
+    }
+}
 
-                        // Exit Run Button
-                        IconButton(
-                            onClick = { viewModel.exitToMainMenu() },
-                            modifier = Modifier.background(Color.White.copy(alpha = 0.05f), CircleShape)
-                        ) {
-                            Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.exit_to_menu), tint = ShadowCrimson)
-                        }
-                    }
-
-                    // Core & Wealth Status Block
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        // Core Life Box
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFF161B2E)),
-                            modifier = Modifier.weight(1f).border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(12.dp)),
-                            onClick = { showCoreRepairAlert = true }
-                        ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.Favorite, contentDescription = "", tint = ShadowCrimson, size = 16.dp)
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(stringResource(R.string.building_bastion_core), color = Color.White.copy(alpha = 0.7f), size = 11.sp, fontWeight = FontWeight.SemiBold)
-                                }
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text("$coreHp / $coreMaxHp", color = Color.White, fontWeight = FontWeight.Bold, size = 14.sp)
-                                Spacer(modifier = Modifier.height(4.dp))
-                                LinearProgressIndicator(
-                                    progress = { coreHp.toFloat() / coreMaxHp.toFloat() },
-                                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
-                                    color = ShadowCrimson,
-                                    trackColor = Color.White.copy(alpha = 0.1f)
-                                )
-                            }
-                        }
-
-                        // Wealth/Shards Box
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFF161B2E)),
-                            modifier = Modifier.weight(1f).border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(12.dp))
-                        ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.Star, contentDescription = "", tint = MoonGold, size = 16.dp)
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(stringResource(R.string.moonshards), color = Color.White.copy(alpha = 0.7f), size = 11.sp, fontWeight = FontWeight.SemiBold)
-                                }
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(stringResource(R.string.shards_amount, moonshards), color = MoonGold, fontWeight = FontWeight.Bold, size = 14.sp)
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.AddCircle, contentDescription = "", tint = CosmicTeal, size = 12.dp)
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(stringResource(R.string.morale_hope_amount, hope), color = CosmicTeal, size = 10.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
+@Composable
+private fun DayField(
+    placed: Map<String, BuildingInstance>,
+    selected: Slot?,
+    progressOf: (SlotPosition) -> Float,
+    onSelect: (Slot) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val background = ImageBitmap.imageResource(R.drawable.nb_field_day)
+    val sprites = rememberBuildingSprites()
+    val glow = rememberGlow()
+    val time = rememberInfiniteTransition(label = "day").animateFloat(
+        0f, 20f * PI.toFloat(), infiniteRepeatable(tween(62_800, easing = LinearEasing)), label = "time",
+    )
+    ArenaBox(modifier) { width, height ->
+        Canvas(Modifier.fillMaxSize()) {
+            drawFieldBackground(background)
+            for (position in SlotPosition.entries) for (lane in PlayLane.entries) {
+                val foot = Offset(BattleGeometry.laneX(lane) * size.width, BattleGeometry.yOfProgress(progressOf(position)) * size.height)
+                val building = placed["${lane.name}_${position.name}"]
+                val chosen = selected == Slot(lane, position)
+                if (building == null || chosen) {
+                    val r = size.width * 0.075f
+                    val alpha = if (chosen) 1f else 0.6f + 0.25f * sin(time.value * 2f)
+                    val color = if (chosen) Night.Moon else Night.Text
+                    drawOval(Night.Ink.copy(alpha = 0.45f), foot - Offset(r, r * 0.6f), Size(r * 2f, r * 1.2f))
+                    drawOval(color.copy(alpha = alpha), foot - Offset(r, r * 0.6f), Size(r * 2f, r * 1.2f), style = Stroke(size.width * 0.006f))
+                    if (building == null) {
+                        val arm = r * 0.34f
+                        val stroke = size.width * 0.009f
+                        drawLine(color.copy(alpha = alpha), foot - Offset(arm, 0f), foot + Offset(arm, 0f), stroke, StrokeCap.Round)
+                        drawLine(color.copy(alpha = alpha), foot - Offset(0f, arm * 0.7f), foot + Offset(0f, arm * 0.7f), stroke, StrokeCap.Round)
                     }
                 }
-
-                // Grid Map Lanes Selection (Scrollable layout matching columns)
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .fillMaxWidth()
-                ) {
-                    // Layout visual lanes side by side
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        PlayLane.entries.forEach { lane ->
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                // Lane title header
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(Color(0xFF222944), RoundedCornerShape(6.dp))
-                                        .padding(6.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(lane.localizedName(), color = CosmicTeal, fontWeight = FontWeight.Bold, size = 11.sp)
-                                }
-
-                                // Pos slots in lane
-                                SlotPosition.entries.forEach { slotPos ->
-                                    val key = "${lane.name}_${slotPos.name}"
-                                    val building = placedBuildings[key]
-
-                                    TactSlotWidget(
-                                        positionLabel = slotPos.localizedName(),
-                                        building = building,
-                                        onClick = { activeDialogSlot = Pair(lane, slotPos) },
-                                        modifier = Modifier.testTag("slot_${lane.name}_${slotPos.name}")
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Action Button Area (Repair Core, Begin Dusk)
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    // Giant primary Warning Trigger
-                    Button(
-                        onClick = { viewModel.triggerBeginDusk() },
-                        colors = ButtonDefaults.buttonColors(containerColor = NeonAmber),
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(54.dp)
-                            .testTag("begin_dusk_button")
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Default.Warning, contentDescription = null, tint = CosmicBlack)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                stringResource(R.string.initiate_dusk_warning),
-                                color = CosmicBlack,
-                                fontWeight = FontWeight.ExtraBold,
-                                size = 14.sp
-                            )
-                        }
+                if (building != null) {
+                    drawStructure(building, sprites.getValue(building.type), glow, foot, time.value)
+                    // One lit stone per level.
+                    repeat(building.type.maxLevel) { i ->
+                        val c = foot + Offset((i - (building.type.maxLevel - 1) / 2f) * size.width * 0.034f, size.height * 0.026f)
+                        drawCircle(Night.Ink, size.width * 0.014f, c)
+                        drawCircle(if (i < building.level) Night.Moon else Color(0xFF4A4A55), size.width * 0.010f, c)
                     }
                 }
             }
         }
-
-        // Slot Detail or Deploy Builder Dialog
-        activeDialogSlot?.let { (lane, pos) ->
-            val key = "${lane.name}_${pos.name}"
-            val existing = placedBuildings[key]
-
-            if (existing != null) {
-                // Manage existing Building Sheet
-                SlotManageDialog(
-                    instance = existing,
-                    moonshards = moonshards,
-                    onUpgrade = {
-                        viewModel.upgradeBuilding(lane, pos)
-                        activeDialogSlot = null
-                    },
-                    onDemolish = {
-                        viewModel.demolishBuilding(lane, pos)
-                        activeDialogSlot = null
-                    },
-                    onDismiss = { activeDialogSlot = null }
-                )
-            } else {
-                // Build options list
-                SlotBuildDialog(
-                    lane = lane,
-                    pos = pos,
-                    moonshards = moonshards,
-                    onDeploy = { type ->
-                        viewModel.buildBuilding(lane, pos, type)
-                        activeDialogSlot = null
-                    },
-                    onDismiss = { activeDialogSlot = null }
-                )
-            }
-        }
-
-        // Dialog for Core Repair Action
-        if (showCoreRepairAlert) {
-            AlertDialog(
-                onDismissRequest = { showCoreRepairAlert = false },
-                containerColor = Color(0xFF161B2E),
-                title = { Text(stringResource(R.string.core_retrofit_title), color = MoonGold, fontWeight = FontWeight.Bold, size = 18.sp) },
-                text = {
-                    Text(
-                        stringResource(R.string.core_retrofit_desc),
-                        color = Color.White.copy(alpha = 0.8f),
-                        size = 13.sp
-                    )
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            viewModel.repairCoreProgressive()
-                            showCoreRepairAlert = false
-                        },
-                        enabled = moonshards >= 25 && coreHp < coreMaxHp
-                    ) {
-                        Text(stringResource(R.string.repair_25_shards), color = NeonAmber, fontWeight = FontWeight.Bold, size = 12.sp)
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showCoreRepairAlert = false }) {
-                        Text(stringResource(R.string.cancel), color = Color.White.copy(alpha = 0.5f), size = 12.sp)
-                    }
-                }
+        for (position in SlotPosition.entries) for (lane in PlayLane.entries) {
+            val building = placed["${lane.name}_${position.name}"]
+            val place = stringResource(R.string.slot_location, lane.localizedName(), position.localizedName())
+            val what = building?.let { stringResource(R.string.building_level, it.type.localizedName(), it.level) } ?: stringResource(R.string.deploy_defense)
+            val touchW = width * 0.25f
+            val touchH = height * 0.15f
+            Box(
+                Modifier
+                    .offset(width * BattleGeometry.laneX(lane) - touchW / 2, height * BattleGeometry.yOfProgress(progressOf(position)) - touchH * 0.72f)
+                    .size(touchW, touchH)
+                    .clickable(interactionSource = null, indication = null, role = Role.Button) { onSelect(Slot(lane, position)) }
+                    .semantics { contentDescription = "$place, $what" }
+                    .testTag("slot_${lane.name}_${position.name}")
             )
         }
     }
 }
 
 @Composable
-fun TactSlotWidget(
-    positionLabel: String,
-    building: BuildingInstance?,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val infiniteTransition = rememberInfiniteTransition(label = "slot_pulse")
-    val emptyPulseAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.22f,
-        targetValue = 0.85f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1200, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "emptyPulseAlpha"
-    )
-
-    // Glassmorphic properties
-    val containerColor = if (building != null) Color(0xE01B223D) else Color(0x75111422)
-    val strokeColor = if (building != null) getBuildingColor(building.type).copy(alpha = 0.65f) else CosmicTeal.copy(alpha = emptyPulseAlpha)
-    val borderWidth = if (building != null) 1.5.dp else 1.dp
-
-    Card(
-        colors = CardDefaults.cardColors(containerColor = containerColor),
-        shape = RoundedCornerShape(10.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .height(110.dp)
-            .border(borderWidth, strokeColor, RoundedCornerShape(10.dp))
-            .clickable { onClick() }
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(8.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = positionLabel,
-                color = Color.White.copy(alpha = 0.45f),
-                size = 9.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-
-            if (building != null) {
-                // Glow badge behind building icon
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .background(getBuildingColor(building.type).copy(alpha = 0.12f), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = getBuildingIcon(building.type),
-                        contentDescription = "",
-                        tint = getBuildingColor(building.type),
-                        modifier = Modifier.size(20.dp)
-                    )
+private fun BuildPanel(shards: Int, onClose: () -> Unit, onBuild: (BuildingType) -> Unit) {
+    var choice by remember { mutableStateOf(BuildingType.WATCHTOWER) }
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        BuildingType.entries.filter { !it.isCore }.forEach { type ->
+            val affordable = shards >= type.cost
+            Column(
+                Modifier.width(92.dp)
+                    .nightPanel(edge = if (type == choice) Night.Moon else Color(0xFF454A5E))
+                    .clickable(role = Role.RadioButton) { choice = type }
+                    .testTag("build_${type.id}")
+                    .padding(6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Art(type.art, 64.dp, Modifier.alpha(if (affordable) 1f else 0.45f))
+                Text(type.localizedName(), color = Night.Text, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Art(R.drawable.nb_icon_shard, 18.dp)
+                    Text("${type.cost}", color = if (affordable) Night.Moon else Night.Blood, style = MaterialTheme.typography.labelLarge)
                 }
-                
-                Text(
-                    text = stringResource(R.string.building_level, building.type.localizedName(), building.level),
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    size = 11.sp,
-                    textAlign = TextAlign.Center
-                )
-                // HP bar
-                LinearProgressIndicator(
-                    progress = { building.currentHp.toFloat() / building.maxHp.toFloat() },
-                    modifier = Modifier.fillMaxWidth(0.85f).height(4.dp).clip(CircleShape),
-                    color = CosmicTeal,
-                    trackColor = Color.White.copy(alpha = 0.1f)
-                )
-            } else {
-                IconButton(
-                    onClick = onClick,
-                    modifier = Modifier.background(Color.White.copy(alpha = 0.05f), CircleShape).size(30.dp)
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.deploy), tint = Color.White, modifier = Modifier.size(16.dp))
-                }
-                Text(
-                    text = stringResource(R.string.deploy_defense),
-                    color = CosmicTeal.copy(alpha = 0.65f),
-                    fontWeight = FontWeight.Bold,
-                    size = 10.sp
-                )
             }
         }
+    }
+    Text(choice.localizedDescription(), color = Night.Text, style = MaterialTheme.typography.bodyMedium)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        NightButton(stringResource(R.string.close), onClose, Modifier.weight(1f), ButtonTone.QUIET)
+        NightButton(
+            stringResource(R.string.build_cost, choice.cost), { onBuild(choice) },
+            Modifier.weight(1.6f).testTag("build_confirm"), enabled = shards >= choice.cost,
+        )
     }
 }
 
 @Composable
-fun SlotBuildDialog(
-    lane: PlayLane,
-    pos: SlotPosition,
-    moonshards: Int,
-    onDeploy: (BuildingType) -> Unit,
-    onDismiss: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Color(0xFF161B2E),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-        title = {
-            Column {
-                Text(
-                    text = stringResource(R.string.deploy_forest_layer),
-                    color = CosmicTeal,
-                    fontWeight = FontWeight.Bold,
-                    size = 16.sp
-                )
-                Text(
-                    text = stringResource(R.string.slot_location, lane.localizedName(), pos.localizedName()),
-                    color = Color.White.copy(alpha = 0.5f),
-                    size = 11.sp
-                )
-            }
-        },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 350.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                // List of deployable structural types (Excluding center Bastion core which is un-placed)
-                BuildingType.entries.filter { !it.isCore }.forEach { buildType ->
-                    val canAfford = moonshards >= buildType.cost
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Color(0xFF222944).copy(alpha = if (canAfford) 1.0f else 0.4f), RoundedCornerShape(8.dp))
-                            .clickable(enabled = canAfford) { onDeploy(buildType) }
-                            .padding(10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(
-                                imageVector = getBuildingIcon(buildType),
-                                contentDescription = "",
-                                tint = getBuildingColor(buildType),
-                                modifier = Modifier.size(24.dp)
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Column {
-                                Text(buildType.localizedName(), color = Color.White, fontWeight = FontWeight.Bold, size = 13.sp)
-                                Text(buildType.localizedDescription(), color = Color.White.copy(alpha = 0.5f), size = 10.sp)
-                            }
-                        }
-
-                        // Cost Card
-                        Box(
-                            modifier = Modifier
-                                .background(if (canAfford) MoonGold else Color.Gray, RoundedCornerShape(4.dp))
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
-                        ) {
-                            Text(stringResource(R.string.gold_cost, buildType.cost), color = CosmicBlack, fontWeight = FontWeight.Bold, size = 11.sp)
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.close), color = Color.White.copy(alpha = 0.5f), size = 12.sp)
-            }
+private fun ManagePanel(b: BuildingInstance, shards: Int, onUpgrade: () -> Unit, onDemolish: () -> Unit, onClose: () -> Unit) {
+    val maxed = b.level >= b.type.maxLevel
+    val cost = b.getUpgradeCost()
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Art(b.type.art, 84.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.building_level_full, b.type.localizedName(), b.level), color = Night.Moon, style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.vitality_durability, b.currentHp, b.maxHp), color = Night.Text, style = MaterialTheme.typography.labelMedium)
+            Bar(b.currentHp.toFloat() / b.maxHp, Night.Moonlight, Modifier.fillMaxWidth())
+            Text(b.type.localizedDescription(), color = Night.Text, style = MaterialTheme.typography.bodyMedium)
         }
-    )
-}
-
-@Composable
-fun SlotManageDialog(
-    instance: BuildingInstance,
-    moonshards: Int,
-    onUpgrade: () -> Unit,
-    onDemolish: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val upgradeCost = instance.getUpgradeCost()
-    val maxed = instance.level >= instance.type.maxLevel
-    val canUpgrade = moonshards >= upgradeCost && !maxed
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Color(0xFF161B2E),
-        title = {
-            Column {
-                Text(
-                    text = stringResource(R.string.building_level_full, instance.type.localizedName(), instance.level),
-                    color = CosmicTeal,
-                    fontWeight = FontWeight.Bold,
-                    size = 16.sp
-                )
-                Text(
-                    text = stringResource(R.string.vitality_durability, instance.currentHp, instance.maxHp),
-                    color = Color.White.copy(alpha = 0.6f),
-                    size = 12.sp
-                )
-            }
-        },
-        text = {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    stringResource(R.string.manage_building_desc),
-                    color = Color.White.copy(alpha = 0.5f),
-                    size = 11.sp
-                )
-
-                // Upgrade button. There is no paid repair: surviving buildings are
-                // restored for free at dawn, so a repair button only wasted Moonshards.
-                Button(
-                    onClick = onUpgrade,
-                    enabled = canUpgrade,
-                    colors = ButtonDefaults.buttonColors(containerColor = MoonGold),
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Icon(Icons.Default.KeyboardArrowUp, contentDescription = "", tint = CosmicBlack, size = 18.dp)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        if (maxed) stringResource(R.string.max_level) else stringResource(R.string.upgrade_cost, upgradeCost),
-                        color = CosmicBlack,
-                        fontWeight = FontWeight.Bold,
-                        size = 11.sp
-                    )
-                }
-
-                // Scrap Demolition button
-                Button(
-                    onClick = onDemolish,
-                    colors = ButtonDefaults.buttonColors(containerColor = ShadowCrimson.copy(alpha = 0.2f)),
-                    modifier = Modifier.fillMaxWidth().border(1.dp, ShadowCrimson, RoundedCornerShape(8.dp)),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Icon(Icons.Default.Delete, contentDescription = "", tint = ShadowCrimson, size = 16.dp)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.demolish_refund, instance.type.cost / 2), color = ShadowCrimson, fontWeight = FontWeight.Bold, size = 11.sp)
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.close), color = Color.White.copy(alpha = 0.5f), size = 12.sp)
-            }
-        }
-    )
-}
-
-fun getBuildingIcon(type: BuildingType): ImageVector {
-    return when (type) {
-        BuildingType.BASTION_CORE -> Icons.Default.Favorite
-        BuildingType.MOONWELL -> Icons.Default.Star
-        BuildingType.WATCHTOWER -> Icons.Default.KeyboardArrowUp
-        BuildingType.EMBER_BRAZIER -> Icons.Default.ThumbUp
-        BuildingType.THORN_WALL -> Icons.Default.Lock
-        BuildingType.GRAVE_SNARE -> Icons.Default.Notifications
-        BuildingType.BELL_SHRINE -> Icons.Default.Info
     }
-}
-
-fun getBuildingColor(type: BuildingType): Color {
-    return when (type) {
-        BuildingType.BASTION_CORE -> ShadowCrimson
-        BuildingType.MOONWELL -> MoonGold
-        BuildingType.WATCHTOWER -> CosmicTeal
-        BuildingType.EMBER_BRAZIER -> NeonAmber
-        BuildingType.THORN_WALL -> Color.LightGray
-        BuildingType.GRAVE_SNARE -> Color(0xFFE91E63)
-        BuildingType.BELL_SHRINE -> Color(0xFF9C27B0)
+    // There is no paid repair: surviving buildings are restored for free at dawn.
+    NightButton(
+        if (maxed) stringResource(R.string.max_level) else stringResource(R.string.upgrade_cost, cost),
+        onUpgrade, Modifier.fillMaxWidth(), enabled = !maxed && shards >= cost,
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        NightButton(stringResource(R.string.close), onClose, Modifier.weight(1f), ButtonTone.QUIET)
+        NightButton(stringResource(R.string.demolish_refund, b.type.cost / 2), onDemolish, Modifier.weight(1.6f), ButtonTone.DANGER)
     }
 }
