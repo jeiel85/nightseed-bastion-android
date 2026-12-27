@@ -69,7 +69,7 @@ private class FakeExtras(override val free: Boolean = false) : Extras {
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "en-w411dp-h732dp-normal-notlong-notround-any-420dpi-keyshidden-nonav", sdk = [36])
+@Config(qualifiers = "ko-w411dp-h914dp-normal-long-notround-any-420dpi-keyshidden-nonav", sdk = [36])
 class ScreenGalleryTest {
 
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
