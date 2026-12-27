@@ -11,6 +11,7 @@ import com.jeiel85.nightseedbastion.data.SlotPosition
 import com.jeiel85.nightseedbastion.game.GameScreen
 import com.jeiel85.nightseedbastion.game.GameViewModel
 import com.jeiel85.nightseedbastion.game.distanceToPath
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -78,13 +79,21 @@ class BalanceBotTest {
         }
     }
 
-    private fun play(slashing: Boolean): Boolean {
+    private var nightsSurvived = 0
+
+    private fun play(slashing: Boolean, tier: Int = 0): Boolean {
         val vm = GameViewModel(app())
         vm.setGameplayPaused(true)
         // The app reads the stored run first; a run started before that would be resumed over.
         repeat(60) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(5) }
         vm.exitToMainMenu()
-        vm.startNewRun()
+        if (tier > 0) {
+            // As if that many runs had been cleared, but with none of the upgrades their ash would have bought.
+            @Suppress("UNCHECKED_CAST")
+            val cleared = GameViewModel::class.java.getDeclaredField("_runsCleared").apply { isAccessible = true }.get(vm) as MutableStateFlow<Int>
+            cleared.value = tier
+        }
+        vm.startNewRun(tier)
         pump(vm, GameScreen.DAY_BUILD)
         while (true) {
             spend(vm)
@@ -108,6 +117,7 @@ class BalanceBotTest {
                     "blessings ${vm.heldBlessings.value.sumOf { it.second }} -> ${vm.currentScreen.value}"
             )
             println(report.lines().dropLast(1).last())
+            nightsSurvived = vm.currentNight.value - if (vm.currentScreen.value == GameScreen.LOSS_SCREEN) 1 else 0
             when (vm.currentScreen.value) {
                 GameScreen.VICTORY_SCREEN -> return true
                 GameScreen.LOSS_SCREEN -> return false
@@ -130,6 +140,21 @@ class BalanceBotTest {
         } finally {
             File("build/outputs/roborazzi/balance.txt").writeText(report.toString())
         }
+    }
+
+    /** The higher moons are for players with upgrades; without any they must still be a fight, not a wall. */
+    @Test
+    fun `higher moons can be fought without upgrades`() {
+        File("build/outputs/roborazzi").mkdirs()
+        val survived = try {
+            listOf(1, 3, 6, 10).associateWith { tier ->
+                (1..2).map { report.appendLine("moon $tier, run $it"); play(slashing = true, tier = tier); nightsSurvived }
+            }.also { report.appendLine("nights survived by moon: $it") }
+        } finally {
+            File("build/outputs/roborazzi/balance_moons.txt").writeText(report.toString())
+        }
+        assertTrue(report.toString(), survived.getValue(1).max() >= 5)
+        assertTrue(report.toString(), survived.getValue(10).max() >= 2)
     }
 
     private fun playAll() {
