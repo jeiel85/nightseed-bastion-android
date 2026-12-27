@@ -24,8 +24,8 @@ android {
     applicationId = "com.jeiel85.nightseedbastion"
     minSdk = 24
     targetSdk = 36
-    versionCode = 12
-    versionName = "1.0.9"
+    versionCode = 13
+    versionName = "1.1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
