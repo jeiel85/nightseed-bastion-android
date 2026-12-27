@@ -61,6 +61,8 @@ private fun ResultPage(viewModel: GameViewModel, @DrawableRes art: Int, @StringR
 
     val bestCombo by viewModel.bestCombo.collectAsState()
     val held by viewModel.heldBlessings.collectAsState()
+    val canRetry by viewModel.canRetryNight.collectAsState()
+    val ash by viewModel.ashToDouble.collectAsState()
     val audio = LocalAudio.current
     LaunchedEffect(Unit) { audio?.play(if (title == R.string.victory_decreed) Sfx.VICTORY else Sfx.DEFEAT, 1f, 1f) }
 
@@ -83,6 +85,8 @@ private fun ResultPage(viewModel: GameViewModel, @DrawableRes art: Int, @StringR
             if (held.isNotEmpty()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { held.take(9).forEach { (b, _) -> Art(b.art, 36.dp) } }
             }
+            if (canRetry) ExtraButton(stringResource(R.string.extra_retry_night), "extra_retry", viewModel::retryNight)
+            if (ash > 0) ExtraButton(stringResource(R.string.extra_double_ash, ash), "extra_ash", viewModel::doubleSeedAsh)
             NightButton(stringResource(R.string.back_to_menu), { viewModel.exitToMainMenu() }, Modifier.fillMaxWidth().testTag(exitTag))
         }
     }

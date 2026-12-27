@@ -224,4 +224,21 @@
     <string name="blessing_eclipse_desc">Surges come every 15 hits instead of 25.</string>
     <string name="moon_tier">Moon Tier %1$d</string>
     <string name="moon_tier_effect">Enemy HP +%1$d%% · Seed Ash +%2$d%%</string>
+    <string name="extra_retry_night">Fight this night again</string>
+    <string name="extra_double_ash">Gain %1$d more Seed Ash</string>
+    <string name="extra_ash_gained">+%1$d more Seed Ash</string>
+    <string name="extra_reroll_dawn">Draw the rewards again</string>
+    <string name="extra_by_ad">Watch an ad · %1$d left today</string>
+    <string name="extra_free">%1$d left today</string>
+    <string name="store_remove_ads">Remove ads</string>
+    <string name="store_open">Buy once to retry nights and take extra rewards without ads, up to %1$d a day</string>
+    <string name="store_owned">Purchased. Retry nights and take extra rewards without ads, up to %1$d a day</string>
+    <string name="store_waiting">Applied once the payment completes</string>
+    <string name="store_asking">Checking with Google Play</string>
+    <string name="store_no_play">Google Play billing is not available on this device</string>
+    <string name="store_not_on_sale">Not on sale right now</string>
+    <string name="store_no_answer">Could not reach Google Play</string>
+    <string name="store_check_again">Check again</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="ad_consent_change">Change ad consent</string>
 </resources>

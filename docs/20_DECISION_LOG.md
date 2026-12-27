@@ -158,3 +158,17 @@ Reason:
 
 - Before this the player mostly watched towers work. The request was for a game that is far more fun to play, not only better looking.
 - Tiers reuse the existing seven nights, so there is a reason to start another run without new maps.
+
+## 2026-12-27 - Optional rewarded ads and one purchase
+
+Decision:
+
+- Offer extras by rewarded ads the player chooses, in three places, and one purchase that gives the same extras without ads. No banners, no interstitials, nothing sold that makes a run stronger.
+- The same ten extras a day for everyone, with or without the purchase.
+
+Reason:
+
+- Approved by the user on 2026-12-27.
+- Forced ads break the pace of a night, and the project does not sell power.
+
+Status: Accepted

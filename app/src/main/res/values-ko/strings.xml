@@ -224,4 +224,21 @@
     <string name="blessing_eclipse_desc">월식이 25연격 대신 15연격마다 일어납니다.</string>
     <string name="moon_tier">월상 %1$d</string>
     <string name="moon_tier_effect">적 체력 +%1$d%% · 씨앗재 +%2$d%%</string>
+    <string name="extra_retry_night">이 밤을 다시 치르기</string>
+    <string name="extra_double_ash">씨앗재 %1$d개 더 받기</string>
+    <string name="extra_ash_gained">씨앗재 +%1$d 추가</string>
+    <string name="extra_reroll_dawn">보상 다시 뽑기</string>
+    <string name="extra_by_ad">광고 보기 · 오늘 %1$d번 남음</string>
+    <string name="extra_free">오늘 %1$d번 남음</string>
+    <string name="store_remove_ads">광고 제거</string>
+    <string name="store_open">한 번 구매하면 밤 다시 치르기와 추가 보상을 광고 없이 하루 %1$d번까지 씁니다</string>
+    <string name="store_owned">구매했습니다. 밤 다시 치르기와 추가 보상을 광고 없이 하루 %1$d번까지 씁니다</string>
+    <string name="store_waiting">결제가 끝나면 적용됩니다</string>
+    <string name="store_asking">Google Play에 확인하고 있습니다</string>
+    <string name="store_no_play">이 기기에서는 Google Play 결제를 쓸 수 없습니다</string>
+    <string name="store_not_on_sale">지금은 판매하지 않습니다</string>
+    <string name="store_no_answer">Google Play에 연결하지 못했습니다</string>
+    <string name="store_check_again">다시 확인</string>
+    <string name="privacy_policy">개인정보처리방침</string>
+    <string name="ad_consent_change">광고 동의 바꾸기</string>
 </resources>

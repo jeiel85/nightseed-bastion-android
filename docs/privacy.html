@@ -28,35 +28,43 @@
 <body>
 
 <h1>Nightseed Bastion — 개인정보처리방침</h1>
-<p class="meta">최종 업데이트: 2026-05-24 · 패키지: <code>com.jeiel85.nightseedbastion</code></p>
+<p class="meta">최종 업데이트: 2026-12-27 · 패키지: <code>com.jeiel85.nightseedbastion</code></p>
 <p class="lang-switch"><a href="#english">Read in English ↓</a></p>
 
-<p>본 앱(이하 "Nightseed Bastion" 또는 "본 앱")은 사용자의 개인정보를 수집하거나 외부 서버로 전송하지 않습니다. 모든 게임 진행 상황 및 계정 진행도는 사용자 Android 기기 내부의 Room Database(SQLite)에 로컬로만 저장됩니다.</p>
+<p>본 앱(이하 "Nightseed Bastion" 또는 "본 앱")의 게임 진행 상황과 계정 진행도는 사용자 Android 기기 내부의 데이터베이스에만 저장되며 개발자에게 전송되지 않습니다. 사용자가 골라서 보는 보상형 광고와 광고 제거 구매를 위해 Google의 광고·결제 도구를 쓰며, 이 도구가 아래에 적은 정보를 처리합니다.</p>
 
 <h2>1. 수집되는 정보</h2>
 <ul>
-  <li>없음 — 본 앱은 어떠한 개인 식별 정보(PII)도 수집하지 않습니다.</li>
+  <li>개발자는 개인정보를 직접 수집하지 않습니다.</li>
+  <li>광고를 제공하기 위해 Google 모바일 광고 SDK가 IP 주소(대략적인 위치를 추정하는 데 쓰일 수 있음), 광고 ID 등 기기 식별자, 광고를 본 기록과 누른 기록 등 앱 안의 상호작용, 앱 실행 시간과 비정상 종료 등 진단 정보를 자동으로 수집합니다.</li>
+  <li>광고 제거를 구매하면 앱은 구매 여부만 받아 기기에 저장합니다. 카드 번호 같은 결제 수단 정보는 받지 않습니다.</li>
 </ul>
 
 <h2>2. 외부로 전송되는 정보</h2>
 <ul>
-  <li>없음 — Firebase Analytics, 광고 SDK, 크래시 리포팅 SDK 등 추적 도구를 일절 포함하지 않습니다.</li>
+  <li>위의 광고 관련 정보는 광고 제공, 광고 효과 측정, 부정 이용 방지를 위해 Google과 공유됩니다. 광고 제거 구매가 확인된 뒤에는 앱이 광고 SDK를 시작하지 않습니다.</li>
+  <li>결제는 Google Play가 처리합니다.</li>
 </ul>
 
 <h2>3. 사용하는 권한</h2>
 <ul>
-  <li><strong>인터넷 권한</strong>: 향후 업데이트의 시나리오 생성을 위해 Google Gemini API를 호출할 때만 사용될 수 있습니다. 요청 내용에는 사용자 식별 정보가 포함되지 않습니다.</li>
+  <li><strong>인터넷, 네트워크 상태, 광고 ID, Google Play 결제</strong>: 광고를 받고 구매를 확인하는 데 씁니다. 광고 SDK가 통신망 종류를 확인하는 권한(기본 전화 상태 등)을 함께 선언합니다. 게임은 인터넷 없이도 할 수 있습니다.</li>
   <li><strong>위치, 카메라, 연락처, 사진</strong>: 사용하지 않습니다.</li>
 </ul>
 
 <h2>4. 어린이 정책</h2>
-<p>본 앱은 만 13세 이상 누구나 이용 가능합니다. 어린이로부터 어떠한 개인정보도 수집·저장·전송하지 않습니다.</p>
+<p>본 앱은 만 13세 이상을 대상으로 하며, 13세 미만 어린이를 대상으로 하지 않습니다.</p>
 
 <h2>5. 데이터 보관 및 삭제</h2>
 <p>로컬 데이터(게임 진행도, 계정 경험치, 도감 등)는 사용자 기기 내 앱 데이터 폴더에 저장됩니다. 사용자가 앱을 삭제하면 모든 로컬 데이터가 함께 제거됩니다.</p>
 
 <h2>6. 제3자 SDK 및 분석</h2>
-<p>본 앱은 외부 분석 도구, 광고 네트워크, 크래시 리포팅 도구를 일절 포함하지 않습니다.</p>
+<ul>
+  <li>Google 모바일 광고 SDK(AdMob), 사용자 메시지 플랫폼(광고 동의), Google Play 결제: <a href="https://policies.google.com/privacy">Google 개인정보처리방침</a>, <a href="https://policies.google.com/technologies/partner-sites">Google이 파트너 앱의 정보를 쓰는 방식</a></li>
+  <li>유럽 경제 지역, 영국, 스위스에서는 광고를 요청하기 전에 동의를 묻고, 설정에서 언제든 바꿀 수 있습니다.</li>
+  <li>광고 ID는 Android 설정의 Google → 광고에서 재설정하거나 삭제할 수 있습니다.</li>
+  <li>분석 도구와 크래시 리포팅 도구는 쓰지 않습니다.</li>
+</ul>
 
 <h2>7. 변경 사항</h2>
 <p>본 정책이 변경될 경우 본 페이지와 Google Play 스토어 등록정보를 통해 공지합니다.</p>
@@ -67,30 +75,42 @@
 <hr>
 
 <h1 id="english">Nightseed Bastion — Privacy Policy (English)</h1>
-<p class="meta">Last updated: 2026-05-24 · Package: <code>com.jeiel85.nightseedbastion</code></p>
+<p class="meta">Last updated: 2026-12-27 · Package: <code>com.jeiel85.nightseedbastion</code></p>
 
-<p>Nightseed Bastion ("the App") does not collect or transmit any personal information to external servers. All game progress and account data are stored only in the Room (SQLite) database on your Android device.</p>
+<p>Game progress and account data in Nightseed Bastion ("the App") are stored only in the database on your Android device and are not sent to the developer. The App uses Google's advertising and billing tools for rewarded ads that you choose to watch and for the purchase that removes ads. Those tools process the information listed below.</p>
 
 <h2>1. Information We Collect</h2>
-<ul><li>None — the App does not collect any personally identifiable information (PII).</li></ul>
+<ul>
+  <li>The developer does not collect personal data directly.</li>
+  <li>To serve ads, the Google Mobile Ads SDK automatically collects the IP address (which may be used to estimate a general location), device identifiers such as the advertising ID, interactions such as ad views and taps, and diagnostic information such as app launch time and crashes.</li>
+  <li>When you buy the removal of ads, the App receives only whether it was purchased and stores that on the device. It never receives card or other payment details.</li>
+</ul>
 
 <h2>2. Information Sent Externally</h2>
-<ul><li>None — the App contains no analytics SDKs, no advertising SDKs, and no crash-reporting SDKs.</li></ul>
+<ul>
+  <li>The advertising information above is shared with Google for advertising, ad measurement and fraud prevention. Once a purchase that removes ads is confirmed, the App no longer starts the ads SDK.</li>
+  <li>Google Play handles payments.</li>
+</ul>
 
 <h2>3. Permissions Used</h2>
 <ul>
-  <li><strong>Internet</strong>: may be used to call the Google Gemini API for future scenario-generation features. No user-identifying data is sent in those requests.</li>
+  <li><strong>Internet, network state, advertising ID, Google Play billing</strong>: used to receive ads and confirm purchases. The ads SDK also declares permissions that tell the type of network, such as basic phone state. The game can be played without the internet.</li>
   <li><strong>Location, Camera, Contacts, Photos</strong>: not used.</li>
 </ul>
 
 <h2>4. Children's Policy</h2>
-<p>The App is suitable for users aged 13 and above. We do not knowingly collect, store, or transmit any information from children.</p>
+<p>The App is intended for users aged 13 and over and is not directed at children under 13.</p>
 
 <h2>5. Data Retention and Deletion</h2>
 <p>Local data (game progress, account XP, codex, etc.) is stored in the app's data folder on your device. Uninstalling the App removes all local data.</p>
 
 <h2>6. Third-Party SDKs and Analytics</h2>
-<p>The App contains no third-party analytics tools, advertising networks, or crash reporting tools.</p>
+<ul>
+  <li>Google Mobile Ads SDK (AdMob), User Messaging Platform (ad consent) and Google Play billing: <a href="https://policies.google.com/privacy">Google Privacy Policy</a>, <a href="https://policies.google.com/technologies/partner-sites">how Google uses information from partner apps</a></li>
+  <li>In the European Economic Area, the United Kingdom and Switzerland the App asks for consent before requesting ads, and it can be changed at any time in the settings.</li>
+  <li>You can reset or delete the advertising ID in Android settings under Google → Ads.</li>
+  <li>No analytics or crash-reporting tools are used.</li>
+</ul>
 
 <h2>7. Changes</h2>
 <p>If this policy changes, we will publish the update on this page and in the Google Play store listing.</p>
