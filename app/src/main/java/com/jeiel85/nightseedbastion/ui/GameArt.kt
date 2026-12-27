@@ -1,9 +1,11 @@
 package com.jeiel85.nightseedbastion.ui
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import com.jeiel85.nightseedbastion.R
 import com.jeiel85.nightseedbastion.data.BuildingType
 import com.jeiel85.nightseedbastion.data.EnemyType
+import com.jeiel85.nightseedbastion.game.Blessing
 
 @get:DrawableRes
 val BuildingType.art: Int
@@ -43,3 +45,60 @@ fun rewardArt(id: String): Int = when (id) {
     "hero_training" -> R.drawable.nb_reward_hero_training
     else -> R.drawable.nb_reward_tower_extension
 }
+
+@get:DrawableRes
+val Blessing.art: Int
+    get() = when (this) {
+        Blessing.EDGE -> R.drawable.nb_blessing_edge
+        Blessing.CHARGE -> R.drawable.nb_blessing_charge
+        Blessing.SWIFT -> R.drawable.nb_blessing_swift
+        Blessing.BURST -> R.drawable.nb_blessing_burst
+        Blessing.FROST -> R.drawable.nb_blessing_frost
+        Blessing.TWIN -> R.drawable.nb_blessing_twin
+        Blessing.LEECH -> R.drawable.nb_blessing_leech
+        Blessing.CHAIN -> R.drawable.nb_blessing_chain
+        Blessing.RAPID -> R.drawable.nb_blessing_rapid
+        Blessing.THORNS -> R.drawable.nb_blessing_thorns
+        Blessing.HARVEST -> R.drawable.nb_blessing_harvest
+        Blessing.MENDING -> R.drawable.nb_blessing_mending
+        Blessing.COMET -> R.drawable.nb_blessing_comet
+        Blessing.ECLIPSE -> R.drawable.nb_blessing_eclipse
+    }
+
+@get:StringRes
+val Blessing.label: Int
+    get() = when (this) {
+        Blessing.EDGE -> R.string.blessing_edge
+        Blessing.CHARGE -> R.string.blessing_charge
+        Blessing.SWIFT -> R.string.blessing_swift
+        Blessing.BURST -> R.string.blessing_burst
+        Blessing.FROST -> R.string.blessing_frost
+        Blessing.TWIN -> R.string.blessing_twin
+        Blessing.LEECH -> R.string.blessing_leech
+        Blessing.CHAIN -> R.string.blessing_chain
+        Blessing.RAPID -> R.string.blessing_rapid
+        Blessing.THORNS -> R.string.blessing_thorns
+        Blessing.HARVEST -> R.string.blessing_harvest
+        Blessing.MENDING -> R.string.blessing_mending
+        Blessing.COMET -> R.string.blessing_comet
+        Blessing.ECLIPSE -> R.string.blessing_eclipse
+    }
+
+@get:StringRes
+val Blessing.description: Int
+    get() = when (this) {
+        Blessing.EDGE -> R.string.blessing_edge_desc
+        Blessing.CHARGE -> R.string.blessing_charge_desc
+        Blessing.SWIFT -> R.string.blessing_swift_desc
+        Blessing.BURST -> R.string.blessing_burst_desc
+        Blessing.FROST -> R.string.blessing_frost_desc
+        Blessing.TWIN -> R.string.blessing_twin_desc
+        Blessing.LEECH -> R.string.blessing_leech_desc
+        Blessing.CHAIN -> R.string.blessing_chain_desc
+        Blessing.RAPID -> R.string.blessing_rapid_desc
+        Blessing.THORNS -> R.string.blessing_thorns_desc
+        Blessing.HARVEST -> R.string.blessing_harvest_desc
+        Blessing.MENDING -> R.string.blessing_mending_desc
+        Blessing.COMET -> R.string.blessing_comet_desc
+        Blessing.ECLIPSE -> R.string.blessing_eclipse_desc
+    }

@@ -12,8 +12,12 @@ import com.squareup.moshi.Types
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -165,6 +169,45 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val _combatFlash = MutableStateFlow(0)
     val combatFlash: StateFlow<Int> = _combatFlash.asStateFlow()
 
+    // The slash: charges, streak, moonlight and the blessings it buys
+    private val _slashCharges = MutableStateFlow(3f)
+    val slashCharges: StateFlow<Float> = _slashCharges.asStateFlow()
+    private val _combo = MutableStateFlow(0)
+    val combo: StateFlow<Int> = _combo.asStateFlow()
+    private val _bestCombo = MutableStateFlow(0)
+    val bestCombo: StateFlow<Int> = _bestCombo.asStateFlow()
+    private val _moonlight = MutableStateFlow(0)
+    val moonlight: StateFlow<Int> = _moonlight.asStateFlow()
+    private val _heldBlessings = MutableStateFlow<List<Pair<Blessing, Int>>>(emptyList())
+    val heldBlessings: StateFlow<List<Pair<Blessing, Int>>> = _heldBlessings.asStateFlow()
+    /** Not empty while the night is stopped for a choice. */
+    private val _blessingOptions = MutableStateFlow<List<Blessing>>(emptyList())
+    val blessingOptions: StateFlow<List<Blessing>> = _blessingOptions.asStateFlow()
+    private val _dangerZones = MutableStateFlow<List<DangerZone>>(emptyList())
+    val dangerZones: StateFlow<List<DangerZone>> = _dangerZones.asStateFlow()
+    private val _battleEvents = MutableSharedFlow<BattleEvent>(extraBufferCapacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    val battleEvents: SharedFlow<BattleEvent> = _battleEvents.asSharedFlow()
+
+    private var blessings = Blessings()
+    private var blessingsTaken = 0
+    private var comboTicksLeft = 0
+    private var dashGuardTicks = 0
+    private class Echo(val ax: Float, val ay: Float, val bx: Float, val by: Float, var ticks: Int)
+    private val echoes = ArrayList<Echo>()
+
+    val maxSlashCharges: Int get() = blessings.maxCharges
+    val moonlightNeeded: Int get() = moonlightFor(blessingsTaken)
+
+    private fun emit(e: BattleEvent) { _battleEvents.tryEmit(e) }
+
+    private fun setBlessings(ids: List<String>) {
+        blessings = Blessings(ids)
+        blessingsTaken = blessings.toIds().size
+        _heldBlessings.value = blessings.held()
+        _moonlight.value = 0
+        _blessingOptions.value = emptyList()
+    }
+
     // Transient per-tick combat timers (not persisted)
     private var heroAttackCooldown = 0
     private var heroHitCooldown = 0
@@ -291,6 +334,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         // Phase state: which night the dusk was rolled for, whether its bargain is
         // spent, and whether a dawn reward is still waiting to be chosen.
         val phase = readRunPhase(run.runLogJson)
+        setBlessings(phase.blessings)
         if (phase.duskNight == run.currentNight) {
             lastDuskNight = run.currentNight
             _duskBargainOptions.value = phase.duskBargainIds.filter { it in BARGAIN_IDS }.map { getBargainById(it) }
@@ -356,6 +400,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             // Start placed buildings (Only Core in an implicit slot or keep slots clean for manual build)
             _placedBuildings.value = emptyMap()
             _activeBargains.value = emptyList()
+            setBlessings(emptyList())
+            _bestCombo.value = 0
             lastDuskNight = -1
             dawnRewardPending = false
             _spentBargainThisDusk.value = false
@@ -383,7 +429,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 duskBargainIds = if (duskRolled) _duskBargainOptions.value.map { it.id } else emptyList(),
                 bargainTakenNight = if (duskRolled && _spentBargainThisDusk.value) night else -1,
                 dawnPendingNight = if (dawnRewardPending) night else -1,
-                dawnRewardIds = if (dawnRewardPending) _dawnRewardOptions.value.map { it.id } else emptyList()
+                dawnRewardIds = if (dawnRewardPending) _dawnRewardOptions.value.map { it.id } else emptyList(),
+                blessings = blessings.toIds()
             )
         ) ?: "[]"
 
@@ -573,6 +620,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         heroAttackCooldown = 0
         heroHitCooldown = 0
         towerCooldowns.clear()
+        _slashCharges.value = blessings.maxCharges.toFloat()
+        _combo.value = 0
+        comboTicksLeft = 0
+        dashGuardTicks = 0
+        echoes.clear()
+        _dangerZones.value = emptyList()
+        _blessingOptions.value = emptyList()
         _lastLanternTriggered.value = false
         _lastLanternActive.value = false
         _wardensMarkTimeLeft.value = 0
@@ -598,7 +652,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         gameLoopJob = viewModelScope.launch {
             while (_currentScreen.value == GameScreen.NIGHT_BATTLE) {
                 delay(30) // ~33 ticks per second
-                if (!gameplayPaused) runBattleTick()
+                if (!gameplayPaused && _blessingOptions.value.isEmpty()) runBattleTick()
             }
         }
     }
@@ -635,20 +689,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         spawnTimerTicks++
         if (enemiesSpawnedSoFar < totalEnemiesToSpawn && spawnTimerTicks >= getSpawnDelayTicks()) {
             spawnTimerTicks = 0
-            val upcomingList = _upcomingEnemies.value
-            if (enemiesSpawnedSoFar < upcomingList.size) {
-                val template = upcomingList[enemiesSpawnedSoFar]
-                val newEnemy = EnemyInstance(
-                    id = UUID.randomUUID().toString(),
-                    type = template.type,
-                    lane = template.lane,
-                    progress = 0f
-                )
-                currentEnemies.add(newEnemy)
-                enemiesSpawnedSoFar++
-                _waveSpawnProgressPercent.value = (enemiesSpawnedSoFar.toFloat() / totalEnemiesToSpawn.toFloat())
+            val pack = _upcomingEnemies.value.drop(enemiesSpawnedSoFar).take(packSize(_currentNight.value))
+            pack.forEachIndexed { i, template ->
+                // The pack walks in one behind the other from beyond the forest edge.
+                currentEnemies.add(template.copy(id = UUID.randomUUID().toString(), progress = -2.5f * i))
+                if (template.isChampion || template.type.isBoss) emit(BattleEvent.ChampionArrives)
             }
+            enemiesSpawnedSoFar += pack.size
+            _waveSpawnProgressPercent.value = enemiesSpawnedSoFar.toFloat() / totalEnemiesToSpawn
         }
+
+        tickSlash(currentEnemies, texts)
+        tickDanger(currentEnemies, texts)
 
         // Active Lantern Eater disruption
         val hasLanternEater = currentEnemies.any { it.type == EnemyType.LANTERN_EATER }
@@ -731,6 +783,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         } else {
                             _coreHp.value = maxOf(0, _coreHp.value - 10)
                             coreDamagedThisNight = true
+                    emit(BattleEvent.CoreHit)
                             texts.add(FloatingText(s(R.string.float_corrupt_root_core), 350f, 850f, 0xFFFF0055))
                             if (_coreHp.value <= 0) {
                                 triggerLoss(s(R.string.loss_core_breached))
@@ -751,9 +804,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     val multiplier = if (enemy.type == EnemyType.GRAVE_BRUTE) 2.5f else 1.0f
                     val baseDmg = (enemy.type.baseDamage * multiplier).toInt()
                     isBlocked.currentHp -= baseDmg
+                    if (blessings.wallThorns > 0) hurt(enemy, blessings.wallThorns, slain = false)
                     val floatTextStr = if (enemy.type == EnemyType.GRAVE_BRUTE) s(R.string.float_crush_damage, baseDmg) else "-$baseDmg"
                     texts.add(FloatingText(floatTextStr, getLaneX(enemy.lane), fieldY(getPosProgress(isBlocked.position)), 0xFFFF5555))
                     if (isBlocked.currentHp <= 0) {
+                        emit(BattleEvent.WallBroken)
                         texts.add(FloatingText(s(R.string.float_wall_destroyed), getLaneX(enemy.lane), fieldY(getPosProgress(isBlocked.position)), 0xFFFFCC00))
                         val key = "${isBlocked.lane.name}_${isBlocked.position.name}"
                         val updatedMap = _placedBuildings.value.toMutableMap()
@@ -788,6 +843,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                             } else {
                                 _coreHp.value = maxOf(0, _coreHp.value - 5)
                                 coreDamagedThisNight = true
+                    emit(BattleEvent.CoreHit)
                                 texts.add(FloatingText(s(R.string.float_core_damage, 5), 350f, 850f, 0xFFFF0055))
                                 if (_coreHp.value <= 0) {
                                     triggerLoss(s(R.string.loss_core_breached))
@@ -832,9 +888,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
                     // Hit core when progress >= 100
                     if (enemy.progress >= 100f) {
-                        _coreHp.value = maxOf(0, _coreHp.value - enemy.type.baseDamage)
+                        _coreHp.value = maxOf(0, _coreHp.value - enemy.damage)
                         coreDamagedThisNight = true
-                        texts.add(FloatingText(s(R.string.float_core_damage, enemy.type.baseDamage), 350f, 850f, 0xFFFF0055))
+                    emit(BattleEvent.CoreHit)
+                        texts.add(FloatingText(s(R.string.float_core_damage, enemy.damage), 350f, 850f, 0xFFFF0055))
                         toRemoveEnemies.add(enemy)
 
                         // Check last lantern passive
@@ -864,13 +921,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         currentEnemies.removeAll(toRemoveEnemies)
 
         // Clean dead ones & drop rewards
-        val deadEnemies = currentEnemies.filter { it.currentHp <= 0 }
+        val deadEnemies = collectSlain(currentEnemies)
         deadEnemies.forEach { enemy ->
             val emberGot = enemy.type.emberReward
             _ember.value = minOf(100, _ember.value + emberGot)
-            _moonshards.value += Random.nextInt(1, 4)
-            texts.add(FloatingText(s(R.string.float_ember_gain, emberGot), getLaneX(enemy.lane) + Random.nextInt(-30, 30), fieldY(enemy.progress), 0xFFFFAA00))
+            _moonshards.value += if (enemy.isChampion) 25 else if (Random.nextFloat() < 0.4f + blessings.extraShardChance) 1 else 0
+            _moonlight.value += if (enemy.isChampion) moonlightNeeded else enemy.type.emberReward
+            _battleHeroHp.value = minOf(_battleHeroMaxHp.value, _battleHeroHp.value + if (_heroDowned.value) 0f else blessings.healPerKill)
+            if (enemy.type.isElite || enemy.isChampion) {
+                texts.add(FloatingText(s(R.string.float_ember_gain, emberGot), getLaneX(enemy.lane), fieldY(enemy.progress), 0xFFFFAA00))
+            }
         }
+        if (deadEnemies.isNotEmpty()) emit(BattleEvent.Slain(deadEnemies.size, deadEnemies.any { it.isChampion || it.type.isBoss }))
         currentEnemies.removeAll(deadEnemies)
 
         // 4. Update Towers Attacks (deterministic cooldown per tower for steady fire cadence)
@@ -888,7 +950,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     val progressDiff = Math.abs(target.progress - getPosProgress(b.position))
                     if (progressDiff < (35f + _towerRangeBonus.value)) {
                         // Reload time shrinks with tower level (~0.6s at L1 down to ~0.4s at L3)
-                        towerCooldowns[key] = maxOf(8, 22 - b.level * 3)
+                        towerCooldowns[key] = blessings.towerReload(maxOf(8, 22 - b.level * 3))
+                        emit(BattleEvent.Bolt)
                         val projX = getLaneX(b.lane)
                         val projY = fieldY(getPosProgress(b.position))
                         currentProj.add(
@@ -936,8 +999,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     finalDmg = (finalDmg * 1.35f).toInt()
                 }
 
-                tar.currentHp -= finalDmg
-                texts.add(FloatingText("-$finalDmg", targetX, targetY, 0xFFFFAA33))
+                hurt(tar, finalDmg, slain = false)
+                texts.add(FloatingText("$finalDmg", targetX, targetY, 0xFFFFAA33))
+                // Moon chain: the bolt jumps on to whoever stands nearest.
+                var from: EnemyInstance = tar
+                val struck = mutableSetOf(tar.id)
+                repeat(blessings.boltJumps) {
+                    val next = currentEnemies.filter { it.id !in struck && it.currentHp > 0 && distance(it, from) < 230f }
+                        .minByOrNull { distance(it, from) } ?: return@repeat
+                    hurt(next, (finalDmg * 0.6f).toInt(), slain = false)
+                    emit(BattleEvent.Zap(getLaneX(from.lane), fieldY(from.progress), getLaneX(next.lane), fieldY(next.progress)))
+                    struck += next.id
+                    from = next
+                }
                 toRemoveProj.add(p)
             } else {
                 p.currentX += (dx / dist) * p.speed
@@ -973,7 +1047,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             val mdx = tx - hx
             val mdy = ty - hy
             val mdist = Math.sqrt((mdx * mdx + mdy * mdy).toDouble()).toFloat()
-            val heroSpeed = if (_heroDashing.value) 34f else 13f
+            val heroSpeed = if (_heroDashing.value) 34f else 15f
             if (mdist > heroSpeed) {
                 _battleHeroX.value = hx + mdx / mdist * heroSpeed
                 _battleHeroY.value = hy + mdy / mdist * heroSpeed
@@ -990,19 +1064,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 it.lane == activeHeroLane && it.currentHp > 0 && !it.isStunned &&
                     Math.abs(fieldY(it.progress) - heroLogicalY) < 55f
             }
-            if (contacting.isNotEmpty() && heroHitCooldown <= 0) {
+            if (contacting.isNotEmpty() && heroHitCooldown <= 0 && dashGuardTicks <= 0) {
                 val biter = contacting.maxByOrNull { it.type.baseDamage }!!
                 val contactDmg = biter.type.baseDamage + (contacting.size - 1)
                 _battleHeroHp.value = maxOf(0f, _battleHeroHp.value - contactDmg)
                 heroHitCooldown = 18 // ~0.55s between bites
                 texts.add(FloatingText(s(R.string.float_hero_hit, contactDmg), _battleHeroX.value, _battleHeroY.value - 20f, 0xFFFF5566))
-                _combatFlash.value = _combatFlash.value + 1
-                if (_battleHeroHp.value <= 0f) {
-                    _heroDowned.value = true
-                    heroDownedTimer = 90 // ~2.7s incapacitated
-                    _heroDownedSecondsLeft.value = 3
-                    texts.add(FloatingText(s(R.string.float_hero_downed), _battleHeroX.value, _battleHeroY.value - 40f, 0xFFFF3344))
-                }
+                emit(BattleEvent.HeroHit)
+                downHeroIfSpent(texts)
             } else if (heroHitCooldown <= 0 && _battleHeroHp.value < _battleHeroMaxHp.value) {
                 // Slow regeneration when out of melee
                 _battleHeroHp.value = minOf(_battleHeroMaxHp.value, _battleHeroHp.value + 0.3f)
@@ -1019,7 +1088,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     nearestToHero.currentHp -= rawDmg
                     _heroSwings.value += 1
                     heroAttackCooldown = if (_lastLanternActive.value) 6 else 12 // lantern = double rate
-                    texts.add(FloatingText("-$rawDmg", getLaneX(nearestToHero.lane), fieldY(nearestToHero.progress), 0xFFE0F0FF))
+                    texts.add(FloatingText("$rawDmg", getLaneX(nearestToHero.lane), fieldY(nearestToHero.progress), 0xFFE0F0FF))
                 }
             }
         }
@@ -1033,8 +1102,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _battleProjectiles.value = currentProj
         _floatingTexts.value = texts
 
+        // Enough moonlight stops the night for a choice.
+        if (_moonlight.value >= moonlightNeeded && _blessingOptions.value.isEmpty()) offerBlessings()
+
         // 8. Victory conditions
-        if (enemiesSpawnedSoFar >= totalEnemiesToSpawn && currentEnemies.isEmpty()) {
+        if (_blessingOptions.value.isEmpty() && enemiesSpawnedSoFar >= totalEnemiesToSpawn && currentEnemies.isEmpty()) {
             triggerVictory()
         }
     }
@@ -1042,6 +1114,158 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     // -------------------------------------------------------------
     // INTERACTIVE HERO SKILLSERS & CONTROLS
     // -------------------------------------------------------------
+
+    /** Draws a slash: the Warden cuts straight to the point, through everything on the way. */
+    fun slashTo(targetX: Float, targetY: Float) {
+        if (_currentScreen.value != GameScreen.NIGHT_BATTLE || _heroDowned.value || _blessingOptions.value.isNotEmpty()) return
+        if (_slashCharges.value < 1f) {
+            emit(BattleEvent.NoCharge)
+            return
+        }
+        _slashCharges.value -= 1f
+        val ax = _battleHeroX.value
+        val ay = _battleHeroY.value
+        val bx = targetX.coerceIn(40f, 660f)
+        val by = targetY.coerceIn(80f, 850f)
+        _battleHeroX.value = bx
+        _battleHeroY.value = by
+        _battleHeroTargetX.value = bx
+        _battleHeroTargetY.value = by
+        dashGuardTicks = 10
+        val texts = _floatingTexts.value.toMutableList()
+        cut(ax, ay, bx, by, 1f, echo = false, _battleEnemies.value, texts)
+        if (blessings.echo > 0f) echoes += Echo(ax, ay, bx, by, 9)
+        _floatingTexts.value = texts
+    }
+
+    private fun cut(ax: Float, ay: Float, bx: Float, by: Float, share: Float, echo: Boolean, enemies: List<EnemyInstance>, texts: MutableList<FloatingText>) {
+        val base = blessings.slashDamage * _heroAtkBonus.value * share * if (_lastLanternActive.value) 2f else 1f
+        val hit = enemies.filter { it.currentHp > 0 && distanceToPath(getLaneX(it.lane), fieldY(it.progress), ax, ay, bx, by) < SLASH_REACH }
+        hit.forEach { e ->
+            val dmg = (base * comboMultiplier(_combo.value)).toInt()
+            hurt(e, dmg, slain = true)
+            if (blessings.slashStunTicks > 0 && !e.type.isBoss) {
+                e.isStunned = true
+                e.stunnedTimer = maxOf(e.stunnedTimer, blessings.slashStunTicks)
+            }
+            texts.add(FloatingText("$dmg", getLaneX(e.lane), fieldY(e.progress), 0xFFB9FBFF))
+            addCombo(enemies, texts)
+        }
+        // A clean kill pays part of the charge back, so a good line leads into the next one.
+        val kills = hit.count { it.currentHp <= 0 }
+        _slashCharges.value = minOf(blessings.maxCharges.toFloat(), _slashCharges.value + kills * 0.34f)
+        emit(BattleEvent.Slash(ax, ay, bx, by, hit.size, echo))
+    }
+
+    private fun addCombo(enemies: List<EnemyInstance>, texts: MutableList<FloatingText>) {
+        _combo.value += 1
+        comboTicksLeft = COMBO_TICKS
+        _bestCombo.value = maxOf(_bestCombo.value, _combo.value)
+        if (_combo.value % blessings.surgeEvery != 0) return
+        // The streak spills over: moonlight falls on the whole field.
+        enemies.filter { it.currentHp > 0 }.forEach { e ->
+            hurt(e, SURGE_DAMAGE, slain = true)
+            texts.add(FloatingText("$SURGE_DAMAGE", getLaneX(e.lane), fieldY(e.progress), 0xFFFFE08A))
+        }
+        _coreHp.value = minOf(_coreMaxHp.value, _coreHp.value + blessings.coreHealPerSurge)
+        emit(BattleEvent.Surge(_combo.value))
+    }
+
+    private fun hurt(e: EnemyInstance, damage: Int, slain: Boolean) {
+        if (e.currentHp <= 0) return
+        e.currentHp -= damage
+        if (e.currentHp <= 0) e.slainBySlash = slain
+    }
+
+    /** The dead of this tick. With Falling Star, those cut down explode, and so do the ones they take along. */
+    private fun collectSlain(enemies: List<EnemyInstance>): List<EnemyInstance> {
+        val dead = LinkedHashSet<String>()
+        while (true) {
+            val fresh = enemies.filter { it.currentHp <= 0 && it.id !in dead }
+            if (fresh.isEmpty()) break
+            fresh.forEach { d ->
+                dead += d.id
+                if (d.slainBySlash && blessings.burstDamage > 0) {
+                    emit(BattleEvent.Burst(getLaneX(d.lane), fieldY(d.progress), blessings.burstRadius))
+                    enemies.filter { it.currentHp > 0 && distance(it, d) < blessings.burstRadius + 60f }
+                        .forEach { hurt(it, blessings.burstDamage, slain = true) }
+                }
+            }
+        }
+        return enemies.filter { it.id in dead }
+    }
+
+    private fun distance(a: EnemyInstance, b: EnemyInstance): Float =
+        kotlin.math.hypot(getLaneX(a.lane) - getLaneX(b.lane), fieldY(a.progress) - fieldY(b.progress))
+
+    private fun tickSlash(enemies: List<EnemyInstance>, texts: MutableList<FloatingText>) {
+        _slashCharges.value = minOf(blessings.maxCharges.toFloat(), _slashCharges.value + blessings.chargePerTick)
+        if (dashGuardTicks > 0) dashGuardTicks--
+        if (comboTicksLeft > 0 && --comboTicksLeft == 0) _combo.value = 0
+        echoes.forEach { if (--it.ticks == 0) cut(it.ax, it.ay, it.bx, it.by, blessings.echo, echo = true, enemies, texts) }
+        echoes.removeAll { it.ticks <= 0 }
+    }
+
+    /** Champions and the Herald mark the ground under the Warden, then strike it. */
+    private fun tickDanger(enemies: List<EnemyInstance>, texts: MutableList<FloatingText>) {
+        val next = ArrayList<DangerZone>()
+        _dangerZones.value.forEach { z ->
+            if (z.ticksLeft > 1) {
+                next += z.copy(ticksLeft = z.ticksLeft - 1)
+            } else {
+                val caught = !_heroDowned.value && dashGuardTicks <= 0 &&
+                    kotlin.math.hypot(_battleHeroX.value - z.x, _battleHeroY.value - z.y) < z.radius
+                if (caught) {
+                    _battleHeroHp.value = maxOf(0f, _battleHeroHp.value - z.damage)
+                    texts.add(FloatingText(s(R.string.float_hero_hit, z.damage), _battleHeroX.value, _battleHeroY.value - 20f, 0xFFFF5566))
+                    downHeroIfSpent(texts)
+                }
+                emit(BattleEvent.Strike(z.x, z.y, z.radius, caught))
+            }
+        }
+        enemies.filter { (it.isChampion || it.type.isBoss) && it.currentHp > 0 && !it.isStunned && it.progress > 2f }.forEach { e ->
+            if (++e.strikeTicks >= (if (e.type.isBoss) 80 else 110) && !_heroDowned.value) {
+                e.strikeTicks = 0
+                next += DangerZone(_battleHeroX.value, _battleHeroY.value, 95f, STRIKE_WARNING, STRIKE_WARNING, if (e.type.isBoss) 34 else 26)
+                // Below half health the Herald also closes off the other two roads.
+                if (e.type.isBoss && e.currentHp < e.maxHp / 2) {
+                    PlayLane.entries.filter { getLaneX(it) != getLaneX(getLaneFromX(_battleHeroX.value)) }.forEach {
+                        next += DangerZone(getLaneX(it), _battleHeroY.value, 80f, STRIKE_WARNING + 14, STRIKE_WARNING + 14, 26)
+                    }
+                }
+            }
+        }
+        _dangerZones.value = next
+    }
+
+    private fun downHeroIfSpent(texts: MutableList<FloatingText>) {
+        if (_battleHeroHp.value > 0f || _heroDowned.value) return
+        _heroDowned.value = true
+        heroDownedTimer = 90 // ~2.7s incapacitated
+        _heroDownedSecondsLeft.value = 3
+        _combo.value = 0
+        texts.add(FloatingText(s(R.string.float_hero_downed), _battleHeroX.value, _battleHeroY.value - 40f, 0xFFFF3344))
+    }
+
+    private fun offerBlessings() {
+        val options = blessings.roll(Random)
+        _moonlight.value -= moonlightNeeded
+        if (options.isEmpty()) {
+            blessingsTaken++ // Everything is held; keep the meter moving.
+            return
+        }
+        _blessingOptions.value = options
+        emit(BattleEvent.BlessingReady)
+    }
+
+    fun chooseBlessing(choice: Blessing) {
+        if (choice !in _blessingOptions.value) return
+        blessings.add(choice)
+        blessingsTaken++
+        _heldBlessings.value = blessings.held()
+        _blessingOptions.value = emptyList()
+        _slashCharges.value = blessings.maxCharges.toFloat()
+    }
 
     fun handleHeroTap(targetX: Float, targetY: Float) {
         // Set a movement destination; the battle tick glides the hero toward it.
@@ -1314,8 +1538,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private fun fieldY(progress: Float): Float = 8f * progress
 
     private fun getSpawnDelayTicks(): Int {
-        val baseDelay = 120 - (_currentNight.value * 12)
-        return maxOf(50, baseDelay)
+        return maxOf(58, 104 - _currentNight.value * 7)
     }
 
     private fun newOathElite(): EnemyInstance = EnemyInstance(
@@ -1325,47 +1548,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         progress = 0f
     )
 
-    private fun decideEnemyTypeToSpawn(): EnemyType {
-        val night = _currentNight.value
-        val r = Random.nextFloat()
-
-        // On Night 7 near the end: spawn Boss
-        if (night >= 7 && enemiesSpawnedSoFar == 0) {
-            return EnemyType.NIGHTSEED_HERALD
-        }
-
-        return if (night == 1) {
-            EnemyType.HUSKLING
-        } else if (night == 2) {
-            if (r < 0.70f) EnemyType.HUSKLING else EnemyType.BONE_RUNNER
-        } else if (night == 3) {
-            if (r < 0.50f) EnemyType.HUSKLING
-            else if (r < 0.85f) EnemyType.BONE_RUNNER
-            else EnemyType.LANTERN_EATER
-        } else if (night == 4) {
-            if (r < 0.40f) EnemyType.HUSKLING
-            else if (r < 0.70f) EnemyType.BONE_RUNNER
-            else if (r < 0.90f) EnemyType.LANTERN_EATER
-            else EnemyType.GRAVE_BRUTE
-        } else if (night == 5) {
-            if (r < 0.35f) EnemyType.HUSKLING
-            else if (r < 0.60f) EnemyType.BONE_RUNNER
-            else if (r < 0.80f) EnemyType.LANTERN_EATER
-            else if (r < 0.92f) EnemyType.GRAVE_BRUTE
-            else EnemyType.HEX_ARCHER
-        } else {
-            // Night 6 & 7 swarms
-            if (r < 0.25f) EnemyType.HUSKLING
-            else if (r < 0.50f) EnemyType.BONE_RUNNER
-            else if (r < 0.70f) EnemyType.LANTERN_EATER
-            else if (r < 0.85f) EnemyType.GRAVE_BRUTE
-            else EnemyType.HEX_ARCHER
-        }
-    }
-
     private fun generateUpcomingEnemies() {
         val list = mutableListOf<EnemyInstance>()
-        val total = 10 + (_currentNight.value * 6)
+        val night = _currentNight.value
+        val total = waveSize(night)
 
         for (i in 0 until total) {
             list.add(
@@ -1374,12 +1560,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     type = decideEnemyTypeForUpcoming(i, total),
                     lane = PlayLane.entries.random(),
                     progress = 0f
-                )
+                ).toughenedFor(night)
             )
+        }
+        // A champion leads the last pack of every other night until the Herald comes.
+        if (night in CHAMPION_NIGHTS) {
+            val type = if (night >= 5) EnemyType.GRAVE_BRUTE else EnemyType.LANTERN_EATER
+            val at = (list.size - packSize(night)).coerceAtLeast(0)
+            list[at] = EnemyInstance(UUID.randomUUID().toString(), type, PlayLane.CENTER, isChampion = true).toughenedFor(night)
         }
         // While Lantern Oath is in force, 3 extra elites close every night's wave
         if (_activeBargains.value.any { it.id == "lantern_oath" }) {
-            repeat(OATH_ELITES_PER_NIGHT) { list.add(newOathElite()) }
+            repeat(OATH_ELITES_PER_NIGHT) { list.add(newOathElite().toughenedFor(night)) }
         }
         _upcomingEnemies.value = list
     }
@@ -1499,6 +1691,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     companion object {
         private const val TAG = "GameViewModel"
         const val OATH_ELITES_PER_NIGHT = 3
+        private const val SLASH_REACH = 72f
+        private const val SURGE_DAMAGE = 40
+        private const val COMBO_TICKS = 70
+        private const val STRIKE_WARNING = 38
+        val CHAMPION_NIGHTS = setOf(3, 5, 6)
+
+        fun waveSize(night: Int): Int = 14 + night * 10
+        fun packSize(night: Int): Int = 3 + night / 2
+
+        /** Later nights bring tougher monsters; champions and the Herald are built to outlast a few combos. */
+        internal fun EnemyInstance.toughenedFor(night: Int): EnemyInstance {
+            val hp = (type.maxHp * (1f + 0.17f * (night - 1)) * (if (isChampion) 5f else 1f) * (if (type.isBoss) 2.2f else 1f)).toInt()
+            return copy(maxHp = hp, currentHp = hp)
+        }
         val BARGAIN_IDS = listOf("blood_mortar", "hungry_walls", "ashen_tithe", "lantern_oath")
 
         /**
@@ -1528,5 +1734,6 @@ data class RunPhaseSaveModel(
     val duskBargainIds: List<String> = emptyList(),
     val bargainTakenNight: Int = -1,
     val dawnPendingNight: Int = -1,
-    val dawnRewardIds: List<String> = emptyList()
+    val dawnRewardIds: List<String> = emptyList(),
+    val blessings: List<String> = emptyList()
 )

@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -52,6 +53,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.jeiel85.nightseedbastion.data.AccountStateEntity
+import com.jeiel85.nightseedbastion.ui.LocalAudio
 
 private enum class MenuPage { HOME, FORGE, CODEX }
 
@@ -62,6 +64,7 @@ fun MainMenuScreen(viewModel: GameViewModel, modifier: Modifier = Modifier) {
     val savedNight by viewModel.currentNight.collectAsState()
     var page by remember { mutableStateOf(MenuPage.HOME) }
     var showHowToPlay by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
     var confirmNewRun by remember { mutableStateOf(false) }
 
     // Back closes an open page first; on the title it falls through and leaves the app.
@@ -75,6 +78,7 @@ fun MainMenuScreen(viewModel: GameViewModel, modifier: Modifier = Modifier) {
             NightButton(stringResource(R.string.close), { showHowToPlay = false }, Modifier.fillMaxWidth(), ButtonTone.QUIET)
         }
     }
+    if (showSettings) SettingsDialog { showSettings = false }
     // Starting over erases the stored run, so ask first when there is one.
     if (confirmNewRun) {
         ConfirmDialog(
@@ -98,6 +102,7 @@ fun MainMenuScreen(viewModel: GameViewModel, modifier: Modifier = Modifier) {
                 onForge = { page = MenuPage.FORGE },
                 onCodex = { page = MenuPage.CODEX },
                 onHowTo = { showHowToPlay = true },
+                onSettings = { showSettings = true },
             )
             MenuPage.FORGE -> ForgePage(viewModel, account.seedAsh) { page = MenuPage.HOME }
             MenuPage.CODEX -> CodexPage(account) { page = MenuPage.HOME }
@@ -114,6 +119,7 @@ private fun TitlePage(
     onForge: () -> Unit,
     onCodex: () -> Unit,
     onHowTo: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     val context = LocalContext.current
     val version = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
@@ -138,6 +144,7 @@ private fun TitlePage(
                 MenuTile(R.drawable.nb_icon_ash, stringResource(R.string.seed_ash_forge), onForge, Modifier.weight(1f).testTag("forge_btn"))
                 MenuTile(R.drawable.nb_icon_codex, stringResource(R.string.codex_archive), onCodex, Modifier.weight(1f).testTag("codex_btn"))
                 MenuTile(R.drawable.nb_bargain_lantern_oath, stringResource(R.string.how_to_play), onHowTo, Modifier.weight(1f).testTag("how_to_play_btn"))
+                MenuTile(R.drawable.nb_building_bell_shrine, stringResource(R.string.settings), onSettings, Modifier.weight(1f).testTag("settings_btn"))
             }
             Text(
                 stringResource(R.string.title_status, 1 + account.accountExp / 100, account.seedAsh) + "  ·  " + stringResource(R.string.version_credit, version),
@@ -180,6 +187,32 @@ private fun MenuTile(@DrawableRes art: Int, label: String, onClick: () -> Unit, 
     ) {
         Art(art, 48.dp)
         Text(label, color = Night.Text, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 1)
+    }
+}
+
+@Composable
+private fun SettingsDialog(onDismiss: () -> Unit) {
+    val audio = LocalAudio.current
+    NightDialog(stringResource(R.string.settings), onDismiss) {
+        SettingRow(stringResource(R.string.setting_sound), audio?.soundOn ?: true) { audio?.soundOn = it }
+        SettingRow(stringResource(R.string.setting_music), audio?.musicOn ?: true) { audio?.musicOn = it }
+        SettingRow(stringResource(R.string.setting_haptics), audio?.hapticsOn ?: true) { audio?.hapticsOn = it }
+        NightButton(stringResource(R.string.close), onDismiss, Modifier.fillMaxWidth(), ButtonTone.QUIET)
+    }
+}
+
+@Composable
+private fun SettingRow(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, Modifier.weight(1f), color = Night.Text, style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(if (on) R.string.on else R.string.off),
+            Modifier.nightPanel(edge = if (on) Night.Moon else Night.Edge).padding(horizontal = 18.dp, vertical = 8.dp),
+            color = if (on) Night.Moon else Night.Mute, style = MaterialTheme.typography.labelLarge,
+        )
     }
 }
 

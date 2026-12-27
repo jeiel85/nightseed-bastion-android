@@ -61,6 +61,8 @@ import com.jeiel85.nightseedbastion.data.BuildingInstance
 import com.jeiel85.nightseedbastion.data.BuildingType
 import com.jeiel85.nightseedbastion.data.PlayLane
 import com.jeiel85.nightseedbastion.data.SlotPosition
+import com.jeiel85.nightseedbastion.ui.LocalAudio
+import com.jeiel85.nightseedbastion.ui.Sfx
 import com.jeiel85.nightseedbastion.ui.art
 import com.jeiel85.nightseedbastion.ui.battle.ArenaBox
 import com.jeiel85.nightseedbastion.ui.battle.BattleGeometry
@@ -88,6 +90,7 @@ fun DayBuildScreen(viewModel: GameViewModel, modifier: Modifier = Modifier) {
     val placed by viewModel.placedBuildings.collectAsState()
 
     var selected by remember { mutableStateOf<Slot?>(null) }
+    val audio = LocalAudio.current
     var askRepair by remember { mutableStateOf(false) }
 
     // Back closes the build panel first, then leaves for the menu (the run stays saved).
@@ -143,13 +146,13 @@ fun DayBuildScreen(viewModel: GameViewModel, modifier: Modifier = Modifier) {
                 )
                 if (building == null) {
                     BuildPanel(shards, onClose = { selected = null }) { type ->
-                        viewModel.buildBuilding(lane, position, type)
+                        if (viewModel.buildBuilding(lane, position, type)) audio?.play(Sfx.BUILD)
                         selected = null
                     }
                 } else {
                     ManagePanel(
                         building, shards,
-                        onUpgrade = { viewModel.upgradeBuilding(lane, position); selected = null },
+                        onUpgrade = { if (viewModel.upgradeBuilding(lane, position)) audio?.play(Sfx.BUILD); selected = null },
                         onDemolish = { viewModel.demolishBuilding(lane, position); selected = null },
                         onClose = { selected = null },
                     )

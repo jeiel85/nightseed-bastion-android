@@ -89,8 +89,13 @@ data class EnemyInstance(
     var slowedTimer: Int = 0,
     var isStunned: Boolean = false,
     var stunnedTimer: Int = 0,
-    var specialAbilityCooldown: Int = 50 // Hex Archer or Herald special cooldown
-)
+    var specialAbilityCooldown: Int = 50, // Hex Archer or Herald special cooldown
+    val isChampion: Boolean = false, // Bigger, tougher, strikes the ground, always pays a blessing
+    var strikeTicks: Int = 0,
+    var slainBySlash: Boolean = false
+) {
+    val damage: Int get() = if (isChampion) type.baseDamage * 2 else type.baseDamage
+}
 
 data class DuskBargain(
     val id: String,

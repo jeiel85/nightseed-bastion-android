@@ -45,6 +45,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import com.jeiel85.nightseedbastion.ui.LocalAudio
+import com.jeiel85.nightseedbastion.ui.Sfx
 import com.jeiel85.nightseedbastion.ui.theme.Night
 
 val PanelShape = CutCornerShape(10.dp)
@@ -102,6 +104,7 @@ fun NightButton(
     enabled: Boolean = true,
     @DrawableRes art: Int? = null,
 ) {
+    val audio = LocalAudio.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.97f else 1f, label = "press")
@@ -129,7 +132,10 @@ fun NightButton(
             .clip(ButtonShape)
             .background(Brush.verticalGradient(fill))
             .border(1.5.dp, Brush.verticalGradient(listOf(edge, edge.copy(alpha = 0.3f))), ButtonShape)
-            .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(interaction, indication = null, enabled = enabled, role = Role.Button) {
+                audio?.play(Sfx.TAP, 0.7f)
+                onClick()
+            }
             .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,

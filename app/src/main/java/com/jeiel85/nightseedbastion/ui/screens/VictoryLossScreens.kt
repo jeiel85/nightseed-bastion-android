@@ -23,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +41,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.jeiel85.nightseedbastion.R
 import com.jeiel85.nightseedbastion.game.GameViewModel
+import com.jeiel85.nightseedbastion.ui.LocalAudio
+import com.jeiel85.nightseedbastion.ui.Sfx
+import com.jeiel85.nightseedbastion.ui.art
 import com.jeiel85.nightseedbastion.ui.components.*
 import com.jeiel85.nightseedbastion.ui.theme.Night
 
@@ -54,6 +58,11 @@ fun LossScreen(viewModel: GameViewModel, modifier: Modifier = Modifier) =
 @Composable
 private fun ResultPage(viewModel: GameViewModel, @DrawableRes art: Int, @StringRes title: Int, color: Color, exitTag: String, modifier: Modifier) {
     val summary by viewModel.runStatsSummary.collectAsState()
+
+    val bestCombo by viewModel.bestCombo.collectAsState()
+    val held by viewModel.heldBlessings.collectAsState()
+    val audio = LocalAudio.current
+    LaunchedEffect(Unit) { audio?.play(if (title == R.string.victory_decreed) Sfx.VICTORY else Sfx.DEFEAT, 1f, 1f) }
 
     // The run is already resolved here; back returns to the main menu.
     BackHandler { viewModel.exitToMainMenu() }
@@ -70,6 +79,10 @@ private fun ResultPage(viewModel: GameViewModel, @DrawableRes art: Int, @StringR
                 summary, color = Night.Text, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().nightPanel(edge = color).padding(16.dp),
             )
+            Text(stringResource(R.string.best_combo, bestCombo), color = Night.Moonlight, style = MaterialTheme.typography.titleLarge)
+            if (held.isNotEmpty()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { held.take(9).forEach { (b, _) -> Art(b.art, 36.dp) } }
+            }
             NightButton(stringResource(R.string.back_to_menu), { viewModel.exitToMainMenu() }, Modifier.fillMaxWidth().testTag(exitTag))
         }
     }

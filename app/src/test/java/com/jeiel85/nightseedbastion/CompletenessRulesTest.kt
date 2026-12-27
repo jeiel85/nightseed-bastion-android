@@ -296,7 +296,7 @@ class CompletenessRulesTest {
         assertEquals(15, vm.getMooncutCost())
         assertEquals(20, vm.getWardensMarkCost())
         val waveBefore = vm.upcomingEnemies.value.size
-        assertEquals(10 + 2 * 6, waveBefore)
+        assertEquals(GameViewModel.waveSize(2), waveBefore)
 
         vm.acceptBargain(bargain("lantern_oath"))
 
@@ -313,7 +313,7 @@ class CompletenessRulesTest {
         val vm = resumedViewModel()
         vm.triggerBeginDusk()
         val wave = vm.upcomingEnemies.value
-        assertEquals(10 + 3 * 6 + 3, wave.size)
+        assertEquals(GameViewModel.waveSize(3) + 3, wave.size)
         assertTrue(wave.takeLast(3).all { it.type == EnemyType.GRAVE_BRUTE || it.type == EnemyType.HEX_ARCHER })
     }
 

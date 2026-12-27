@@ -7,7 +7,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,6 +47,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -51,6 +56,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.stringResource
@@ -65,7 +71,16 @@ import com.jeiel85.nightseedbastion.data.EnemyInstance
 import com.jeiel85.nightseedbastion.data.EnemyType
 import com.jeiel85.nightseedbastion.data.FloatingText
 import com.jeiel85.nightseedbastion.data.SlotPosition
+import com.jeiel85.nightseedbastion.game.BattleEvent
+import com.jeiel85.nightseedbastion.game.Blessing
+import com.jeiel85.nightseedbastion.game.DangerZone
 import com.jeiel85.nightseedbastion.game.GameViewModel
+import com.jeiel85.nightseedbastion.game.distanceToPath
+import com.jeiel85.nightseedbastion.ui.LocalAudio
+import com.jeiel85.nightseedbastion.ui.Sfx
+import com.jeiel85.nightseedbastion.ui.art
+import com.jeiel85.nightseedbastion.ui.description
+import com.jeiel85.nightseedbastion.ui.label
 import com.jeiel85.nightseedbastion.ui.battle.ArenaBox
 import com.jeiel85.nightseedbastion.ui.battle.BattleGeometry
 import com.jeiel85.nightseedbastion.ui.battle.FieldSprites
@@ -101,6 +116,17 @@ private class Ghost(val type: EnemyType, val x: Float, val y: Float, var age: Fl
 
 /** Purely visual state, advanced once per frame and read only while drawing. */
 private class BattleFx {
+    class Cut(val a: Offset, val b: Offset, val echo: Boolean, var age: Float = 0f)
+    class Ring(val at: Offset, val radius: Float, val color: Color, val life: Float, var age: Float = 0f)
+    class Arc(val a: Offset, val b: Offset, val seed: Int, var age: Float = 0f)
+
+    val cuts = ArrayList<Cut>()
+    val rings = ArrayList<Ring>()
+    val arcs = ArrayList<Arc>()
+    var comboAt = -10f
+    var surgeAt = -10f
+    /** The picture holds still until then: the weight of a heavy hit. */
+    var frozenUntil = 0L
     val sparks = ArrayList<Spark>()
     val ghosts = ArrayList<Ghost>()
     val hitAt = HashMap<String, Float>()
@@ -149,6 +175,12 @@ private class BattleFx {
         sparks.forEach { it.age += dt; it.x += it.vx * dt; it.y += it.vy * dt }
         sparks.removeAll { it.age >= it.life }
         ghosts.forEach { it.age += dt }
+        cuts.forEach { it.age += dt }
+        cuts.removeAll { it.age >= CUT_LIFE }
+        rings.forEach { it.age += dt }
+        rings.removeAll { it.age >= it.life }
+        arcs.forEach { it.age += dt }
+        arcs.removeAll { it.age >= ARC_LIFE }
         ghosts.removeAll { it.age >= GHOST_LIFE }
         if (Random.nextFloat() < dt * 5f) {
             sparks += Spark(
@@ -160,6 +192,8 @@ private class BattleFx {
 
     companion object {
         const val GHOST_LIFE = 0.55f
+        const val CUT_LIFE = 0.32f
+        const val ARC_LIFE = 0.18f
     }
 }
 
@@ -200,6 +234,7 @@ fun NightBattleScreen(viewModel: GameViewModel, modifier: Modifier = Modifier) {
             BattleHud(viewModel, currentNight, coreHp, coreMaxHp, Modifier.align(Alignment.TopCenter).padding(8.dp))
             SkillDeck(viewModel, Modifier.align(Alignment.BottomCenter).padding(8.dp))
         }
+        BlessingChoice(viewModel)
     }
 }
 
@@ -245,6 +280,10 @@ private fun SkillDeck(viewModel: GameViewModel, modifier: Modifier = Modifier) {
     val hp by remember { derivedStateOf { heroHp.value.toInt() } }
     val maxHp by remember { derivedStateOf { heroMaxHp.value.toInt() } }
 
+    val moonlight by viewModel.moonlight.collectAsState()
+    val held by viewModel.heldBlessings.collectAsState()
+    val needed = remember(moonlight, held) { viewModel.moonlightNeeded }
+
     Row(
         modifier.fillMaxWidth().nightPanel(alpha = 0.9f).padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -259,6 +298,8 @@ private fun SkillDeck(viewModel: GameViewModel, modifier: Modifier = Modifier) {
             Bar(hp.toFloat() / maxHp.coerceAtLeast(1), if (hp < maxHp * 0.3f) Night.Blood else Night.Moonlight, Modifier.fillMaxWidth())
             Text(stringResource(R.string.ember_essence, ember), color = Night.Ember, style = MaterialTheme.typography.labelMedium)
             Bar(ember / 100f, Night.Ember, Modifier.fillMaxWidth())
+            Text(stringResource(R.string.moonlight_amount, moonlight.coerceAtMost(needed), needed), color = Night.Moon, style = MaterialTheme.typography.labelMedium)
+            Bar(moonlight.toFloat() / needed, Night.Moon, Modifier.fillMaxWidth())
         }
         SkillButton(
             R.drawable.nb_icon_mooncut, stringResource(R.string.skill_mooncut), stringResource(R.string.costs_ember, mooncutCost),
@@ -331,17 +372,86 @@ private fun BattleArena(viewModel: GameViewModel, night: Int, coreHp: Int, coreM
     val swings by viewModel.heroSwings.collectAsState()
     val combatFlash by viewModel.combatFlash.collectAsState()
 
+    val zones = viewModel.dangerZones.collectAsState()
+    val charges = viewModel.slashCharges.collectAsState()
+    val combo by viewModel.combo.collectAsState()
+    val audio = LocalAudio.current
+    val view = LocalView.current
+    // Where the finger is while a slash is being drawn, in arena fractions.
+    val aim = remember { mutableStateOf<Offset?>(null) }
+
     val fx = remember { BattleFx() }
     val clock = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(Unit) {
         var last = withFrameNanos { it }
         while (true) {
             withFrameNanos { now ->
-                val dt = ((now - last) / 1_000_000_000f).coerceIn(0f, 0.05f)
+                val dt = if (now < fx.frozenUntil) 0f else ((now - last) / 1_000_000_000f).coerceIn(0f, 0.05f)
                 last = now
                 fx.observe(enemies.value, clock.floatValue)
                 fx.advance(dt)
                 clock.floatValue += dt
+            }
+        }
+    }
+    LaunchedEffect(viewModel) {
+        fun point(x: Float, y: Float) = Offset(BattleGeometry.x(x), BattleGeometry.y(y))
+        viewModel.battleEvents.collect { e ->
+            when (e) {
+                is BattleEvent.Slash -> {
+                    fx.cuts += BattleFx.Cut(point(e.fromX, e.fromY), point(e.toX, e.toY), e.echo)
+                    audio?.play(listOf(Sfx.SLASH1, Sfx.SLASH2, Sfx.SLASH3).random(), if (e.echo) 0.45f else 0.8f)
+                    if (e.hits > 0) {
+                        fx.comboAt = clock.floatValue
+                        fx.shakeUntil = clock.floatValue + 0.05f * e.hits.coerceAtMost(5)
+                        if (e.hits >= 3) fx.frozenUntil = System.nanoTime() + 45_000_000L
+                        // Every hit of a streak rings a little higher than the last.
+                        audio?.play(Sfx.HIT, 0.9f, 0.85f + 0.02f * viewModel.combo.value.coerceAtMost(35))
+                        audio?.buzz(view)
+                    }
+                }
+                is BattleEvent.Burst -> {
+                    val at = point(e.x, e.y)
+                    fx.rings += BattleFx.Ring(at, e.radius / 700f, Color(0xFFFFB14A), 0.35f)
+                    fx.burst(at.x, at.y - 0.03f, Color(0xFFFFC46B), 22, 0.55f)
+                    audio?.play(Sfx.BURST, 0.75f)
+                }
+                is BattleEvent.Surge -> {
+                    fx.surgeAt = clock.floatValue
+                    fx.rings += BattleFx.Ring(Offset(0.5f, 0.5f), 0.95f, Color(0xFFFFE7A6), 0.6f)
+                    fx.shakeUntil = clock.floatValue + 0.35f
+                    fx.frozenUntil = System.nanoTime() + 90_000_000L
+                    audio?.play(Sfx.SURGE, 1f, 1f)
+                    audio?.buzz(view, strong = true)
+                }
+                is BattleEvent.Slain -> {
+                    audio?.play(Sfx.KILL, if (e.big) 1f else 0.6f)
+                    if (e.big) {
+                        fx.shakeUntil = clock.floatValue + 0.5f
+                        fx.frozenUntil = System.nanoTime() + 160_000_000L
+                        audio?.play(Sfx.BURST)
+                        audio?.buzz(view, strong = true)
+                    }
+                }
+                is BattleEvent.Strike -> {
+                    val at = point(e.x, e.y)
+                    fx.rings += BattleFx.Ring(at, e.radius / 700f, Color(0xFFFF4A5E), 0.3f)
+                    fx.burst(at.x, at.y, Color(0xFFFF7A6B), 26, 0.45f)
+                    fx.shakeUntil = clock.floatValue + 0.25f
+                    audio?.play(Sfx.STRIKE)
+                    if (e.hitHero) audio?.buzz(view, strong = true)
+                }
+                is BattleEvent.Zap -> {
+                    fx.arcs += BattleFx.Arc(point(e.fromX, e.fromY), point(e.toX, e.toY), Random.nextInt())
+                    audio?.play(Sfx.ZAP, 0.5f)
+                }
+                BattleEvent.Bolt -> audio?.play(Sfx.BOLT, 0.3f)
+                BattleEvent.NoCharge -> audio?.play(Sfx.EMPTY, 0.6f)
+                BattleEvent.CoreHit -> { audio?.play(Sfx.CORE); audio?.buzz(view, strong = true) }
+                BattleEvent.HeroHit -> { audio?.play(Sfx.HURT, 0.8f); audio?.buzz(view) }
+                BattleEvent.WallBroken -> audio?.play(Sfx.WALL)
+                BattleEvent.BlessingReady -> audio?.play(Sfx.BLESSING, 1f, 1f)
+                BattleEvent.ChampionArrives -> { audio?.play(Sfx.CHAMPION, 1f, 1f); fx.shakeUntil = clock.floatValue + 0.3f }
             }
         }
     }
@@ -379,11 +489,25 @@ private fun BattleArena(viewModel: GameViewModel, night: Int, coreHp: Int, coreM
                     }
                 }
                 .pointerInput(Unit) {
-                    detectTapGestures { p ->
-                        viewModel.handleHeroTap(
-                            BattleGeometry.logicalX(p.x / size.width),
-                            BattleGeometry.logicalY(p.y / size.height),
-                        )
+                    // Drag and let go: the Warden cuts to that point. A tap only walks there.
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        var at = down.position
+                        var drawing = false
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            at = change.position
+                            if (!drawing && (at - down.position).getDistance() > viewConfiguration.touchSlop) drawing = true
+                            if (drawing) {
+                                aim.value = Offset(at.x / size.width, at.y / size.height)
+                                change.consume()
+                            }
+                            if (!change.pressed) break
+                        }
+                        aim.value = null
+                        val x = BattleGeometry.logicalX(at.x / size.width)
+                        val y = BattleGeometry.logicalY(at.y / size.height)
+                        if (drawing) viewModel.slashTo(x, y) else viewModel.handleHeroTap(x, y)
                     }
                 }
         ) {
@@ -403,6 +527,26 @@ private fun BattleArena(viewModel: GameViewModel, night: Int, coreHp: Int, coreM
                 if (!downed && (target - heroPos).getDistance() > w * 0.04f) {
                     val r = w * (0.035f + 0.008f * sin(t * 8f))
                     drawOval(Night.Moonlight.copy(alpha = 0.8f), target - Offset(r, r * 0.45f), Size(r * 2f, r * 0.9f), style = Stroke(w * 0.005f))
+                }
+
+                zones.value.forEach { drawDanger(it, t) }
+
+                // The line about to be cut, and whom it will catch.
+                val aimed = aim.value
+                if (aimed != null && !downed) {
+                    val ready = charges.value >= 1f
+                    val end = at(aimed.x, aimed.y)
+                    val color = if (ready) Night.Moonlight else Night.Mute
+                    drawLine(color.copy(alpha = 0.18f), heroPos, end, w * 0.16f, StrokeCap.Round)
+                    drawLine(color.copy(alpha = 0.85f), heroPos, end, w * 0.008f, StrokeCap.Round)
+                    if (ready) enemies.value.forEach { e ->
+                        val ex = viewModel.getLaneX(e.lane)
+                        val ey = 8f * e.progress
+                        if (distanceToPath(ex, ey, heroX.value, heroY.value, BattleGeometry.logicalX(aimed.x), BattleGeometry.logicalY(aimed.y)) < 72f) {
+                            val c = at(BattleGeometry.x(ex) + e.sway(), BattleGeometry.y(ey))
+                            drawOval(Night.Moonlight, c - Offset(w * 0.07f, w * 0.032f), Size(w * 0.14f, w * 0.064f), style = Stroke(w * 0.007f))
+                        }
+                    }
                 }
 
                 // Everything that stands on the ground, far to near.
@@ -431,6 +575,16 @@ private fun BattleArena(viewModel: GameViewModel, night: Int, coreHp: Int, coreM
                 }
                 draws.sortBy { it.first }
                 draws.forEach { it.second() }
+                if (!downed) drawCharges(heroPos, charges.value, viewModel.maxSlashCharges)
+                fx.cuts.forEach { drawCut(at(it.a.x, it.a.y), at(it.b.x, it.b.y), it.age / BattleFx.CUT_LIFE, it.echo) }
+                fx.rings.forEach { ring ->
+                    val k = ring.age / ring.life
+                    val c = at(ring.at.x, ring.at.y)
+                    val r = ring.radius * w * (0.35f + 0.65f * (1f - (1f - k) * (1f - k)))
+                    drawLight(sprites.glow, c, r * 1.3f, ring.color, (1f - k) * 0.8f)
+                    drawOval(ring.color.copy(alpha = 1f - k), c - Offset(r, r * 0.7f), Size(r * 2f, r * 1.4f), style = Stroke(w * 0.018f * (1f - k)), blendMode = BlendMode.Plus)
+                }
+                fx.arcs.forEach { arc -> drawArcBolt(at(arc.a.x, arc.a.y), at(arc.b.x, arc.b.y), arc.seed, 1f - arc.age / BattleFx.ARC_LIFE) }
 
                 projectiles.value.forEach { p ->
                     // Bolts leave the tower's crystal, so lift them off the ground line.
@@ -449,13 +603,17 @@ private fun BattleArena(viewModel: GameViewModel, night: Int, coreHp: Int, coreM
                         center = Offset(w / 2f, h * 0.55f), radius = h * 0.72f,
                     )
                 )
+                val surge = 1f - (t - fx.surgeAt) / 0.5f
+                if (surge > 0f) drawRect(Color(0xFFFFE7A6).copy(alpha = surge * 0.35f), blendMode = BlendMode.Plus)
                 val flash = 0.22f - (t - fx.flashAt)
                 if (flash > 0f) drawRect(Color(0xFFCFF3FF).copy(alpha = flash))
             }
 
             texts.value.forEach { BattleText(it) }
 
-            // First-night hint: nothing else on screen says the Warden is moved by tapping.
+            if (combo >= 3) ComboCounter(combo, { clock.floatValue - fx.comboAt }, Modifier.align(Alignment.TopEnd).padding(top = 14.dp, end = 10.dp))
+
+            // First-night hint: nothing else on screen says how to slash.
             if (night == 1 && !downed) {
                 Text(
                     stringResource(R.string.battle_move_hint),
@@ -475,6 +633,88 @@ private fun BattleArena(viewModel: GameViewModel, night: Int, coreHp: Int, coreM
 }
 
 @Composable
+private fun ComboCounter(combo: Int, sinceHit: () -> Float, modifier: Modifier = Modifier) {
+    val color = when {
+        combo >= 50 -> Color(0xFFFF7AC8)
+        combo >= 25 -> Color(0xFFFFD76B)
+        else -> Night.Moonlight
+    }
+    Column(
+        modifier.graphicsLayer {
+            val pop = 1f + 0.45f * (1f - sinceHit() / 0.18f).coerceIn(0f, 1f)
+            scaleX = pop
+            scaleY = pop
+        },
+        horizontalAlignment = Alignment.End,
+    ) {
+        Text(
+            "$combo",
+            style = TextStyle(color = color, fontSize = 44.sp, lineHeight = 44.sp, fontWeight = FontWeight.Black, shadow = Shadow(Color.Black, Offset(0f, 4f), 14f)),
+        )
+        Text(
+            stringResource(R.string.combo_label),
+            style = TextStyle(color = Night.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold, shadow = Shadow(Color.Black, Offset(0f, 2f), 6f)),
+        )
+    }
+}
+
+/** The night stands still until one of three blessings is taken. */
+@Composable
+private fun BlessingChoice(viewModel: GameViewModel) {
+    val options by viewModel.blessingOptions.collectAsState()
+    val held by viewModel.heldBlessings.collectAsState()
+    val audio = LocalAudio.current
+    if (options.isEmpty()) return
+    Box(
+        Modifier.fillMaxSize().background(Night.Ink.copy(alpha = 0.8f))
+            // Swallows taps meant for the field behind.
+            .clickable(interactionSource = null, indication = null) {},
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            Modifier.widthIn(max = 520.dp).verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(stringResource(R.string.blessing_title), color = Night.Moon, style = MaterialTheme.typography.headlineMedium)
+            options.forEachIndexed { i, blessing ->
+                BlessingCard(blessing, held.firstOrNull { it.first == blessing }?.second ?: 0, Modifier.testTag("blessing_$i")) {
+                    audio?.play(Sfx.CHOOSE, 1f, 1f)
+                    viewModel.chooseBlessing(blessing)
+                }
+            }
+            if (held.isNotEmpty()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { held.take(10).forEach { (b, _) -> Art(b.art, 32.dp) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BlessingCard(blessing: Blessing, stack: Int, modifier: Modifier, onClick: () -> Unit) {
+    Row(
+        modifier.fillMaxWidth().nightPanel(edge = if (blessing.isFusion) Night.Ember else Night.Moonlight, alpha = 0.98f)
+            .clickable(role = Role.Button, onClick = onClick).padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Art(blessing.art, 88.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (blessing.isFusion) Text(stringResource(R.string.blessing_fusion), color = Night.Ember, style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(blessing.label), color = Night.Moon, style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(blessing.description), color = Night.Text, style = MaterialTheme.typography.bodyLarge)
+            if (blessing.maxStack > 1) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    repeat(blessing.maxStack) { i ->
+                        Box(Modifier.size(width = 22.dp, height = 5.dp).background(if (i <= stack) Night.Moon.copy(alpha = if (i == stack) 0.55f else 1f) else Color.White.copy(alpha = 0.15f)))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun BattleText(text: FloatingText) {
     val life = (text.ticksRemaining / 30f).coerceIn(0f, 1f)
     Text(
@@ -482,6 +722,7 @@ private fun BattleText(text: FloatingText) {
         color = Color(text.colorHex),
         style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, shadow = Shadow(Color.Black, Offset(0f, 2f), 6f)),
         maxLines = 1,
+        softWrap = false,
         // Centred on its point, drifting up, and kept inside the arena.
         modifier = Modifier.alpha((life * 2f).coerceAtMost(1f)).layout { measurable, constraints ->
             val p = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
@@ -494,6 +735,65 @@ private fun BattleText(text: FloatingText) {
             }
         },
     )
+}
+
+private fun DrawScope.drawDanger(z: DangerZone, t: Float) {
+    val c = Offset(BattleGeometry.x(z.x) * size.width, BattleGeometry.y(z.y) * size.height)
+    val rx = z.radius / 180f * 0.255f * size.width
+    val ry = rx * 0.75f
+    val k = 1f - z.ticksLeft.toFloat() / z.totalTicks
+    drawOval(Color(0xFFFF2F4A).copy(alpha = 0.20f + 0.08f * sin(t * 24f)), c - Offset(rx, ry), Size(rx * 2f, ry * 2f))
+    drawOval(Color(0xFFFF2F4A).copy(alpha = 0.42f), c - Offset(rx * k, ry * k), Size(rx * 2f * k, ry * 2f * k))
+    drawOval(Color(0xFFFF8A8A), c - Offset(rx, ry), Size(rx * 2f, ry * 2f), style = Stroke(size.width * 0.008f))
+}
+
+/** Slash charges as small moons under the Warden's feet, where the eye already is. */
+private fun DrawScope.drawCharges(foot: Offset, charges: Float, max: Int) {
+    val gap = size.width * 0.036f
+    repeat(max) { i ->
+        val c = foot + Offset((i - (max - 1) / 2f) * gap, size.width * 0.045f)
+        val fill = (charges - i).coerceIn(0f, 1f)
+        drawCircle(Night.Ink.copy(alpha = 0.85f), gap * 0.42f, c)
+        drawCircle(if (fill >= 1f) Night.Moonlight else Night.Moonlight.copy(alpha = 0.45f), gap * 0.32f * fill, c)
+    }
+}
+
+private fun DrawScope.drawCut(a: Offset, b: Offset, k: Float, echo: Boolean) {
+    val d = b - a
+    val len = d.getDistance()
+    if (len < 1f) return
+    val normal = Offset(-d.y / len, d.x / len)
+    val fade = 1f - k
+    // The tail closes up behind the blade.
+    val start = a + d * (k * k * 0.85f)
+    val mid = (start + b) / 2f
+    val color = if (echo) Night.Violet else Night.Moonlight
+    fun blade(half: Float, tint: Color) {
+        val path = Path().apply {
+            moveTo(start.x, start.y)
+            quadraticTo(mid.x + normal.x * half, mid.y + normal.y * half, b.x, b.y)
+            quadraticTo(mid.x - normal.x * half * 0.6f, mid.y - normal.y * half * 0.6f, start.x, start.y)
+            close()
+        }
+        drawPath(path, tint, blendMode = BlendMode.Plus)
+    }
+    blade(size.width * 0.16f * fade, color.copy(alpha = 0.35f * fade))
+    blade(size.width * 0.08f * fade, color.copy(alpha = 0.8f * fade))
+    blade(size.width * 0.035f * fade, Color.White.copy(alpha = fade))
+}
+
+private fun DrawScope.drawArcBolt(a: Offset, b: Offset, seed: Int, alpha: Float) {
+    val random = Random(seed)
+    val path = Path().apply {
+        moveTo(a.x, a.y - size.width * 0.08f)
+        for (i in 1..6) {
+            val p = a + (b - a) * (i / 7f)
+            lineTo(p.x + (random.nextFloat() - 0.5f) * size.width * 0.07f, p.y - size.width * 0.08f + (random.nextFloat() - 0.5f) * size.width * 0.07f)
+        }
+        lineTo(b.x, b.y - size.width * 0.08f)
+    }
+    drawPath(path, Night.Moonlight.copy(alpha = alpha * 0.5f), style = Stroke(size.width * 0.02f), blendMode = BlendMode.Plus)
+    drawPath(path, Color.White.copy(alpha = alpha), style = Stroke(size.width * 0.006f))
 }
 
 /** Height of a monster as a share of the arena width. */
@@ -516,7 +816,7 @@ private val SLOWED = ColorFilter.tint(Color(0x555A6BFF), BlendMode.SrcAtop)
 private fun EnemyInstance.sway(): Float = if (type.isBoss) 0f else ((id.hashCode() and 0xFF) / 255f - 0.5f) * 0.07f
 
 private fun DrawScope.drawEnemy(e: EnemyInstance, sprites: FieldSprites, foot: Offset, t: Float, hitAt: Float?, marked: Boolean) {
-    val height = size.width * e.type.fieldHeight
+    val height = size.width * e.type.fieldHeight * if (e.isChampion) 1.45f else 1f
     val pace = when (e.type) {
         EnemyType.BONE_RUNNER -> 15f
         EnemyType.GRAVE_BRUTE -> 5f
@@ -532,6 +832,7 @@ private fun DrawScope.drawEnemy(e: EnemyInstance, sprites: FieldSprites, foot: O
     if (e.type == EnemyType.LANTERN_EATER || e.type.isBoss) {
         drawLight(sprites.glow, foot - Offset(0f, height * 0.5f), height * 0.6f, Color(0xFFFFB040), 0.30f + 0.10f * sin(t * 3f))
     }
+    if (e.isChampion) drawLight(sprites.glow, foot - Offset(0f, height * 0.45f), height * 0.8f, Night.Blood, 0.45f + 0.12f * sin(t * 4f))
     if (marked) drawLight(sprites.glow, foot - Offset(0f, height * 0.5f), height * 0.75f, Night.Violet, 0.55f)
     drawStanding(
         sprites.enemies.getValue(e.type),
@@ -546,7 +847,7 @@ private fun DrawScope.drawEnemy(e: EnemyInstance, sprites: FieldSprites, foot: O
             else -> null
         },
     )
-    if (e.currentHp < e.maxHp || e.type.isElite) {
+    if (e.currentHp < e.maxHp || e.type.isElite || e.isChampion) {
         drawSmallBar(foot - Offset(0f, height * 1.06f + lift), height * 0.55f, e.currentHp.toFloat() / e.maxHp, Night.Blood)
     }
 }

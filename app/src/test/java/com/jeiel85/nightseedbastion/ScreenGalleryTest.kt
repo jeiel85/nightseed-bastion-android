@@ -11,6 +11,9 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.jeiel85.nightseedbastion.data.ActiveRunEntity
+import com.jeiel85.nightseedbastion.data.EnemyInstance
+import com.jeiel85.nightseedbastion.data.EnemyType
+import com.jeiel85.nightseedbastion.data.PlayLane
 import com.jeiel85.nightseedbastion.data.GameDatabase
 import com.jeiel85.nightseedbastion.game.GameScreen
 import com.jeiel85.nightseedbastion.game.GameViewModel
@@ -156,8 +159,13 @@ class ScreenGalleryTest {
         val vm = viewModelOnDay()
         vm.triggerBeginDusk()
         vm.launchNightBattle()
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(14))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(11))
         show { NightBattleScreen(vm) }
+        // Three quick cuts across the roads: combo, sparks and the blade trail are on screen.
+        vm.slashTo(530f, 330f)
+        vm.slashTo(170f, 300f)
+        vm.slashTo(530f, 420f)
+        rule.mainClock.advanceTimeBy(64)
         shoot("08_battle$suffix")
         vm.exitToMainMenu()
     }
@@ -165,8 +173,35 @@ class ScreenGalleryTest {
     @Test fun battle() = battle("")
 
     @Test
+    fun blessing() {
+        val vm = viewModelOnDay()
+        vm.triggerBeginDusk()
+        vm.setGameplayPaused(true)
+        vm.launchNightBattle()
+        val fallen = List(6) { EnemyInstance("f$it", EnemyType.HUSKLING, PlayLane.CENTER, 40f, currentHp = 0) }
+        vm.stepBattleForTest(fallen + List(3) { EnemyInstance("l$it", EnemyType.GRAVE_BRUTE, PlayLane.LEFT, 20f + it * 9f) })
+        vm.stepBattleForTest(List(8) { EnemyInstance("g$it", EnemyType.LANTERN_EATER, PlayLane.CENTER, 40f, currentHp = 0) })
+        assertEquals(3, vm.blessingOptions.value.size)
+        show { NightBattleScreen(vm) }
+        shoot("08_blessing")
+        tap("blessing_0")
+        assertEquals(0, vm.blessingOptions.value.size)
+        assertEquals(1, vm.heldBlessings.value.size)
+        vm.exitToMainMenu()
+    }
+
+    @Test
     fun dawn() {
         val vm = viewModelOnDay()
+        vm.triggerBeginDusk()
+        vm.setGameplayPaused(true)
+        vm.launchNightBattle()
+        vm.stepBattleForTest(emptyList(), waveFullySpawned = true)
+        val deadline = System.currentTimeMillis() + 5000
+        while (vm.currentScreen.value != GameScreen.DAWN_REWARDS && System.currentTimeMillis() < deadline) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(20)
+        }
         show { DawnRewardScreen(vm) }
         shoot("09_dawn")
     }
