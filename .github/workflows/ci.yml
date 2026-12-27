@@ -35,7 +35,7 @@ jobs:
         run: base64 -d debug.keystore.base64 > debug.keystore
 
       - name: 단위 시험 → 디버그 APK
-        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
+        run: ./gradlew --no-daemon -Proborazzi.test.record=true :app:testDebugUnitTest :app:assembleDebug
 
       - name: 시험 보고서
         if: failure()
