@@ -159,4 +159,6 @@ Acceptance criteria:
 - P2-021: Visual, combat and audio overhaul — painted sprites and arenas, slash combat with combos, 14 blessings, telegraphed champion strikes, moon tiers 0–10, synthesised sound and music — Done 2026-12-27; version bump and tag not made. Covers the sound part of P2-018
 - P2-022: Play the overhaul on a real device (slash feel, frame rate, volume, difficulty for a person rather than the bot) — Open
 - P2-023: Run the balance bot on moon tiers above 0 — Done 2026-12-27 (two runs each, no upgrades: tiers 1, 3 and 6 are won, tier 10 falls on night 6 or 7; no tuning needed)
+- P2-025: Rewarded extras (retry a lost night once per run, double Seed Ash, redraw dawn rewards) and the one-time `remove_ads` purchase — Done 2026-12-27 in code with Google's sample ad ids
+- P2-026: Before a release with ads: real AdMob ids, EU consent message, Play declarations, the `remove_ads` product and a licence-tester purchase (`docs/MONETIZATION.md`) — Open
 - P2-024: Replace store screenshots, feature graphic and the landing page images, which still show the old graphics — Open

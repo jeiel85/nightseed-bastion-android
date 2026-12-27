@@ -1,5 +1,15 @@
 # HISTORY.md
 
+## 2026-12-27 (수익화)
+
+- 작업: 고를 수 있는 보상형 광고 세 곳과 광고 제거 1회 구매 (버전·태그는 정하지 않음, 광고 ID는 Google 시험용)
+- 변경 파일:
+  - `shop/Shop.kt`, `shop/Extras.kt`, `ui/screens/StoreViews.kt`(신규): 결제, 광고 동의와 보상형 광고, 하루 10번 제한, 설정의 구매 칸
+  - `GameViewModel.kt`: `retryNight()`(한 판에 한 번, 진 기록과 보상을 되돌림), `doubleSeedAsh()`, `rerollDawnRewards()`. `RunPhaseSaveModel`에 `nightRetried`, `dawnRerolledNight` 추가(없으면 기본값)
+  - `docs/privacy.html`, `docs/index.html`, `docs/PLAY_CONSOLE_FIRST_REGISTRATION.md`, `docs/MONETIZATION.md`(신규)
+- 검증: CI 단위·화면 시험. 실제 구매는 상품 등록 전이라 확인하지 못함
+- 후속 작업: `docs/13_BACKLOG.md` P2-026
+
 ## 2026-12-27
 
 - 작업: 그래픽·전투·소리 전면 개편 (버전·태그는 정하지 않음)
