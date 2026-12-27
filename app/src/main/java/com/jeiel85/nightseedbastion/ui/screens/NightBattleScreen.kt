@@ -606,8 +606,8 @@ private fun BattleArena(viewModel: GameViewModel, night: Int, coreHp: Int, coreM
                     )
                 )
                 val surge = 1f - (t - fx.surgeAt) / 0.5f
-                if (surge > 0f) drawRect(Color(0xFFFFE7A6).copy(alpha = surge * 0.35f), blendMode = BlendMode.Plus)
-                val flash = 0.22f - (t - fx.flashAt)
+                if (surge > 0f) drawRect(Color(0xFFFFE7A6).copy(alpha = surge * 0.14f), blendMode = BlendMode.Plus)
+                val flash = 0.10f - (t - fx.flashAt)
                 if (flash > 0f) drawRect(Color(0xFFCFF3FF).copy(alpha = flash))
             }
 
@@ -792,9 +792,9 @@ private fun DrawScope.drawCut(a: Offset, b: Offset, k: Float, echo: Boolean) {
         }
         drawPath(path, tint, blendMode = BlendMode.Plus)
     }
-    blade(size.width * 0.16f * fade, color.copy(alpha = 0.35f * fade))
-    blade(size.width * 0.08f * fade, color.copy(alpha = 0.8f * fade))
-    blade(size.width * 0.035f * fade, Color.White.copy(alpha = fade))
+    blade(size.width * 0.075f * fade, color.copy(alpha = 0.28f * fade))
+    blade(size.width * 0.034f * fade, color.copy(alpha = 0.75f * fade))
+    blade(size.width * 0.012f * fade, Color.White.copy(alpha = fade))
 }
 
 private fun DrawScope.drawArcBolt(a: Offset, b: Offset, seed: Int, alpha: Float) {
@@ -823,7 +823,7 @@ private val EnemyType.fieldHeight: Float
     }
 
 private val ASH = ColorFilter.tint(Color(0xFF2A1830), BlendMode.SrcAtop)
-private val HIT = ColorFilter.tint(Color(0xB3FFFFFF), BlendMode.SrcAtop)
+private val HIT = ColorFilter.tint(Color(0x4DFFFFFF), BlendMode.SrcAtop)
 private val STUNNED = ColorFilter.tint(Color(0x8057D7FF), BlendMode.SrcAtop)
 private val SLOWED = ColorFilter.tint(Color(0x555A6BFF), BlendMode.SrcAtop)
 

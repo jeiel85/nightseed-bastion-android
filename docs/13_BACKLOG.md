@@ -156,3 +156,7 @@ Acceptance criteria:
 - P2-018: Left out of P2-017 on purpose (product decisions, not defects) — sound and music (P2-005), more permanent Seed Ash upgrades, orientation lock, new content, balance pass, Godot-era docs that no longer describe the Android app — Open
 - P2-019: Tonight's wave is not saved; after a process death at Dusk the bargains are kept but the wave is rolled again, so the omen numbers can differ from the ones first shown — Open
 - P2-020: Warden's Mark has no target on nights 1–2 (the first elite, Lantern Eater, appears on night 3); the button shows "no elite in sight" there. Decide whether the skill should unlock later or get an early-night effect — Open
+- P2-021: Visual, combat and audio overhaul — painted sprites and arenas, slash combat with combos, 14 blessings, telegraphed champion strikes, moon tiers 0–10, synthesised sound and music — Done 2026-12-27; version bump and tag not made. Covers the sound part of P2-018
+- P2-022: Play the overhaul on a real device (slash feel, frame rate, volume, difficulty for a person rather than the bot) — Open
+- P2-023: Run the balance bot on moon tiers above 0 and tune them — Open
+- P2-024: Replace store screenshots, feature graphic and the landing page images, which still show the old graphics — Open

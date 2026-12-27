@@ -132,7 +132,7 @@ nightseed-bastion-android/
 │
 │  ── 실제 제품 / Shipping product (Android 네이티브) ──
 ├── app/                 Kotlin + Jetpack Compose — 모든 게임플레이 코드
-│                        (data/ · game/GameViewModel · ui/screens + BattleSprites)
+│                        (data/ · game/GameViewModel + Blessings · ui/screens · ui/battle)
 ├── build.gradle.kts · settings.gradle.kts · gradle/   Gradle 빌드
 ├── scripts/             export-play-store-release.ps1 (AAB 내보내기·검증)
 ├── store_assets/        Play Store 아이콘 · 피처 그래픽
@@ -172,7 +172,8 @@ nightseed-bastion-android/
 
 - **Stack:** Android 네이티브 · Kotlin · Jetpack Compose (Material 3)
 - **Architecture:** `GameViewModel` 단일 상태 머신(StateFlow) + Compose 화면 + Room 영속화
-- **Rendering:** 전투 화면은 Compose `Canvas`에 절차적으로 그림 — 외부 스프라이트 없이 적/영웅/건물을 도형으로 렌더 ([BattleSprites.kt](app/src/main/java/com/jeiel85/nightseedbastion/ui/screens/BattleSprites.kt))
+- **Rendering:** 전투 화면은 Compose `Canvas` 한 장에 그림 — 채색 스프라이트(WebP)에 빛·그림자·파편을 코드로 더함 ([Field.kt](app/src/main/java/com/jeiel85/nightseedbastion/ui/battle/Field.kt))
+- **Audio:** 효과음 21종과 낮·밤 음악, 외부 음원 없이 직접 합성한 OGG ([GameAudio.kt](app/src/main/java/com/jeiel85/nightseedbastion/ui/GameAudio.kt))
 - **Save:** Room DB(`account_state`, `active_run`) + Moshi JSON 직렬화
 - **Performance:** 고빈도 상태를 draw 단계로 deferred read 하여 프레임당 recomposition 회피
 
