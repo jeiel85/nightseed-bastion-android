@@ -231,6 +231,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val _runStatsSummary = MutableStateFlow("")
     val runStatsSummary: StateFlow<String> = _runStatsSummary.asStateFlow()
 
+    // What a finished run still offers. Kept in memory only: leaving the result screen drops it.
+    private class LostRun(val run: ActiveRunEntity, val accountBefore: AccountStateEntity)
+    private var lostRun: LostRun? = null
+    private val _canRetryNight = MutableStateFlow(false)
+    /** Whether the night just lost can be fought again (once per run). */
+    val canRetryNight: StateFlow<Boolean> = _canRetryNight.asStateFlow()
+    private val _ashToDouble = MutableStateFlow(0)
+    /** The Seed Ash of the run just ended, until it was doubled. */
+    val ashToDouble: StateFlow<Int> = _ashToDouble.asStateFlow()
+    private val _canRerollDawn = MutableStateFlow(false)
+    val canRerollDawn: StateFlow<Boolean> = _canRerollDawn.asStateFlow()
+    private var nightRetried = false
+
     private var gameLoopJob: Job? = null
     private var totalEnemiesToSpawn = 0
     private var enemiesSpawnedSoFar = 0
@@ -341,6 +354,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val phase = readRunPhase(run.runLogJson)
         setBlessings(phase.blessings)
         _tier.value = phase.tier
+        nightRetried = phase.nightRetried
         if (phase.duskNight == run.currentNight) {
             lastDuskNight = run.currentNight
             _duskBargainOptions.value = phase.duskBargainIds.filter { it in BARGAIN_IDS }.map { getBargainById(it) }
@@ -359,6 +373,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             dawnRewardPending = true
             val savedOptions = phase.dawnRewardIds.mapNotNull { dawnRewardById(it) }
             _dawnRewardOptions.value = savedOptions.ifEmpty { rollDawnRewards() }
+            _canRerollDawn.value = phase.dawnRerolledNight != run.currentNight
             _currentScreen.value = GameScreen.DAWN_REWARDS
         } else {
             dawnRewardPending = false
@@ -411,6 +426,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             _activeBargains.value = emptyList()
             setBlessings(emptyList())
             _bestCombo.value = 0
+            nightRetried = false
             lastDuskNight = -1
             dawnRewardPending = false
             _spentBargainThisDusk.value = false
@@ -440,7 +456,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 dawnPendingNight = if (dawnRewardPending) night else -1,
                 dawnRewardIds = if (dawnRewardPending) _dawnRewardOptions.value.map { it.id } else emptyList(),
                 blessings = blessings.toIds(),
-                tier = _tier.value
+                tier = _tier.value,
+                nightRetried = nightRetried,
+                dawnRerolledNight = if (dawnRewardPending && !_canRerollDawn.value) night else -1
             )
         ) ?: "[]"
 
@@ -1383,6 +1401,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 repository.saveAccountState(updatedAccount)
                 _accountState.value = updatedAccount
                 _runStatsSummary.value = s(R.string.run_victory_summary, hopeBonusText, ash)
+                _ashToDouble.value = ash
+                forgetLostRun()
                 repository.clearActiveRun()
                 _hasSavedRun.value = false
                 _currentScreen.value = GameScreen.VICTORY_SCREEN
@@ -1394,6 +1414,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 // that a reward is pending and which ones were offered.
                 _dawnRewardOptions.value = rollDawnRewards()
                 dawnRewardPending = true
+                _canRerollDawn.value = true
                 saveCurrentRunState(active = true)
                 _currentScreen.value = GameScreen.DAWN_REWARDS
             }
@@ -1406,6 +1427,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _nightLoss.value = true
 
         viewModelScope.launch {
+            // The stored run is the state this night started from.
+            val stored = saveMutex.withLock { repository.getActiveRun() }
+            lostRun = if (stored != null && !nightRetried) LostRun(stored, _accountState.value) else null
+            _canRetryNight.value = lostRun != null
             _runsLosses.value += 1
             val partialSeedAshReward = tierAsh(_currentNight.value * 6) // 6 Seed Ash per survived Night
             val partialExpReward = _currentNight.value * 20 // 20 Exp per survived Night
@@ -1417,10 +1442,64 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             repository.saveAccountState(updatedAccount)
             _accountState.value = updatedAccount
             _runStatsSummary.value = s(R.string.run_loss_summary, reason, _currentNight.value, partialSeedAshReward, partialExpReward)
+            _ashToDouble.value = partialSeedAshReward
             repository.clearActiveRun()
             _hasSavedRun.value = false
             _currentScreen.value = GameScreen.LOSS_SCREEN
         }
+    }
+
+    // -------------------------------------------------------------
+    // EXTRAS THE PLAYER MAY CHOOSE (docs/MONETIZATION.md)
+    // -------------------------------------------------------------
+
+    private fun forgetLostRun() {
+        lostRun = null
+        _canRetryNight.value = false
+    }
+
+    /** Goes back to the day before the lost night, as if it had not been lost: what the loss paid is taken back too. */
+    fun retryNight() {
+        val lost = lostRun ?: return
+        forgetLostRun()
+        _ashToDouble.value = 0
+        viewModelScope.launch {
+            _runsLosses.value = lost.accountBefore.totalLosses
+            repository.saveAccountState(lost.accountBefore)
+            _accountState.value = lost.accountBefore
+            val phase = readRunPhase(lost.run.runLogJson).copy(nightRetried = true)
+            val run = lost.run.copy(
+                // A night begun with an almost broken core would only be lost again.
+                coreHp = maxOf(lost.run.coreHp, lost.run.coreMhp / 2),
+                runLogJson = runPhaseAdapter.toJson(phase) ?: "[]"
+            )
+            saveMutex.withLock { repository.saveActiveRun(run) }
+            resumeRun(run)
+        }
+    }
+
+    fun doubleSeedAsh() {
+        val ash = _ashToDouble.value
+        if (ash <= 0) return
+        _ashToDouble.value = 0
+        // Going back to the lost night would take this away again.
+        forgetLostRun()
+        viewModelScope.launch {
+            val account = _accountState.value.copy(seedAsh = _accountState.value.seedAsh + ash)
+            repository.saveAccountState(account)
+            _accountState.value = account
+            _runStatsSummary.value = _runStatsSummary.value + "\n" + s(R.string.extra_ash_gained, ash)
+        }
+    }
+
+    /** Draws the dawn rewards again. The one that was not on offer is always among them. */
+    fun rerollDawnRewards() {
+        if (!dawnRewardPending || !_canRerollDawn.value) return
+        _canRerollDawn.value = false
+        val shown = _dawnRewardOptions.value
+        val unseen = DAWN_REWARD_IDS.filter { id -> shown.none { it.id == id } }.mapNotNull { dawnRewardById(it) }
+        _dawnRewardOptions.value = (unseen + shown.shuffled()).take(3).shuffled()
+        viewModelScope.launch { saveCurrentRunState(active = true) }
     }
 
     // -------------------------------------------------------------
@@ -1436,7 +1515,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun rollDawnRewards(): List<DawnRewardOption> =
-        listOf("shards_payout", "core_reinforce", "hero_training", "tower_extension")
+        DAWN_REWARD_IDS
             .shuffled()
             .take(3)
             .mapNotNull { dawnRewardById(it) }
@@ -1517,6 +1596,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun exitToMainMenu() {
         gameLoopJob?.cancel()
+        forgetLostRun()
+        _ashToDouble.value = 0
         _currentScreen.value = GameScreen.MAIN_MENU
     }
 
@@ -1712,6 +1793,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         fun waveSize(night: Int): Int = 16 + night * 14
         fun packSize(night: Int): Int = 3 + night * 3 / 4
         const val MAX_TIER = 10
+        private val DAWN_REWARD_IDS = listOf("shards_payout", "core_reinforce", "hero_training", "tower_extension")
 
         /**
          * Every night is about a quarter tougher than the last, and every moon tier adds a fifth on top.
@@ -1754,5 +1836,7 @@ data class RunPhaseSaveModel(
     val dawnPendingNight: Int = -1,
     val dawnRewardIds: List<String> = emptyList(),
     val blessings: List<String> = emptyList(),
-    val tier: Int = 0
+    val tier: Int = 0,
+    val nightRetried: Boolean = false,
+    val dawnRerolledNight: Int = -1
 )

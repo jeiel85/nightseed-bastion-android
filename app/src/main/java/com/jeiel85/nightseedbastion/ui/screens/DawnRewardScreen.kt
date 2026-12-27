@@ -47,6 +47,7 @@ fun DawnRewardScreen(viewModel: GameViewModel, modifier: Modifier = Modifier) {
     val night by viewModel.currentNight.collectAsState()
     val options by viewModel.dawnRewardOptions.collectAsState()
     val shards by viewModel.moonshards.collectAsState()
+    val canReroll by viewModel.canRerollDawn.collectAsState()
 
     // A Dawn reward must be chosen to advance; swallow back so it neither skips
     // the choice nor falls through to exit the app.
@@ -84,6 +85,7 @@ fun DawnRewardScreen(viewModel: GameViewModel, modifier: Modifier = Modifier) {
                         }
                     }
                 }
+                if (canReroll) ExtraButton(stringResource(R.string.extra_reroll_dawn), "extra_reroll", viewModel::rerollDawnRewards)
             }
         }
     }

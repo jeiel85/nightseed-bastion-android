@@ -17,6 +17,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import com.jeiel85.nightseedbastion.game.GameScreen
 import com.jeiel85.nightseedbastion.game.GameViewModel
+import com.jeiel85.nightseedbastion.shop.AdExtras
+import com.jeiel85.nightseedbastion.shop.DailyCount
+import com.jeiel85.nightseedbastion.shop.LocalStore
+import com.jeiel85.nightseedbastion.shop.PlayShop
+import com.jeiel85.nightseedbastion.shop.Store
 import com.jeiel85.nightseedbastion.ui.GameAudio
 import com.jeiel85.nightseedbastion.ui.LocalAudio
 import com.jeiel85.nightseedbastion.ui.screens.*
@@ -25,11 +30,17 @@ import com.jeiel85.nightseedbastion.ui.theme.MyApplicationTheme
 class MainActivity : ComponentActivity() {
     private val viewModel: GameViewModel by viewModels()
     private lateinit var audio: GameAudio
+    private lateinit var shop: PlayShop
+    private lateinit var extras: AdExtras
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         audio = GameAudio(applicationContext)
+        val kept = AdExtras.kept(this)
+        shop = PlayShop(this, kept)
+        extras = AdExtras(this, shop, DailyCount(kept))
+        val store = Store(shop, extras)
         setContent {
             MyApplicationTheme {
                 val currentScreen by viewModel.currentScreen.collectAsState()
@@ -39,7 +50,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    CompositionLocalProvider(LocalAudio provides audio) {
+                    CompositionLocalProvider(LocalAudio provides audio, LocalStore provides store) {
                         Crossfade(currentScreen, animationSpec = tween(350), label = "screen") { screen ->
                             when (screen) {
                                 GameScreen.MAIN_MENU -> MainMenuScreen(viewModel)
@@ -61,6 +72,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         viewModel.setGameplayPaused(false)
         audio.setForeground(true)
+        extras.resume()
     }
 
     override fun onStop() {
@@ -72,6 +84,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         audio.release()
+        extras.close()
+        shop.close()
         super.onDestroy()
     }
 }

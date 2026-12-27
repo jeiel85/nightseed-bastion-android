@@ -212,9 +212,12 @@ private fun MenuTile(@DrawableRes art: Int, label: String, onClick: () -> Unit, 
 private fun SettingsDialog(onDismiss: () -> Unit) {
     val audio = LocalAudio.current
     NightDialog(stringResource(R.string.settings), onDismiss) {
-        SettingRow(stringResource(R.string.setting_sound), audio?.soundOn ?: true) { audio?.soundOn = it }
-        SettingRow(stringResource(R.string.setting_music), audio?.musicOn ?: true) { audio?.musicOn = it }
-        SettingRow(stringResource(R.string.setting_haptics), audio?.hapticsOn ?: true) { audio?.hapticsOn = it }
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            SettingRow(stringResource(R.string.setting_sound), audio?.soundOn ?: true) { audio?.soundOn = it }
+            SettingRow(stringResource(R.string.setting_music), audio?.musicOn ?: true) { audio?.musicOn = it }
+            SettingRow(stringResource(R.string.setting_haptics), audio?.hapticsOn ?: true) { audio?.hapticsOn = it }
+            StoreRows()
+        }
         NightButton(stringResource(R.string.close), onDismiss, Modifier.fillMaxWidth(), ButtonTone.QUIET)
     }
 }

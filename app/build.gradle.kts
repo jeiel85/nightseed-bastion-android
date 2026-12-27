@@ -100,6 +100,9 @@ dependencies {
   implementation(platform(libs.androidx.compose.bom))
   implementation(platform(libs.firebase.bom))
   // implementation(libs.accompanist.permissions)
+  // Rewarded ads the player may choose, and the purchase that removes them (docs/MONETIZATION.md).
+  implementation(libs.ads.mobile)
+  implementation(libs.billing)
   implementation(libs.androidx.activity.compose)
   // implementation(libs.androidx.camera.camera2)
   // implementation(libs.androidx.camera.core)
