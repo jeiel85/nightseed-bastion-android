@@ -274,5 +274,5 @@ cd nightseed-bastion-android
 
 ## 📜 라이선스 / License
 
-미정(TBD). 외부 배포 시점 전까지 모든 권리는 저작자에게 귀속됩니다. © 2026 jeiel85.
+모든 권리 보유(All rights reserved). 저장소는 개발 과정을 보여 주려고 공개한 것이며 오픈소스가 아닙니다. 자세한 내용은 [LICENSE](LICENSE)에 있습니다. © 2026 EL Studio (jeiel85).
 
