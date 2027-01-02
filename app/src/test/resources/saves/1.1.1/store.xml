@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <int name="extras_used" value="1" />
+    <long name="extras_day" value="20820" />
+    <boolean name="noads" value="true" />
+</map>
