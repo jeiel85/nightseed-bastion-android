@@ -2,6 +2,7 @@
 # 릴리스 빌드를 가상 기기에서 켜 본다. ci.yml 이 에뮬레이터 안에서 부른다.
 #   1. 지난 버전(old/app-release.apk)을 깔아 켠 뒤, 그 버전이 직접 남긴 저장(app/src/test/resources/saves/1.1.1)을 놓는다.
 #   2. 새 버전을 덮어 설치하고, 이어하기 → 낮 → 황혼 → 밤 → 베기 → 뒤로(멈춤) → 나갔다 오기 → 이어하기까지 간다.
+#   3. 지우고 새로 설치해, 처음 켠 사람이 첫 낮까지 가는지 본다. 광고 SDK가 자리를 잡을 때까지 기다린다.
 # 그림과 기록은 device/ 에 남겨 사람이 본다. 에뮬레이터가 사라지면 adb 는 스스로 끝나지 않으므로 모든 호출에 시간 제한을 둔다.
 set -u
 PKG=com.jeiel85.nightseedbastion
@@ -70,6 +71,12 @@ adbt 30 shell input keyevent BACK; see "Resume" "Continue"; see "Paused"; shot 6
 adbt 30 shell input keyevent HOME; sleep 4; [ "$(pid)" = "$first" ] || fail "나가기: 앱이 죽었다"
 adbt 90 shell am start -W -n "$PKG/.MainActivity" > /dev/null; see "Paused"; sleep 3; shot 7-returned; alive "돌아오기"
 adbt 30 shell input keyevent BACK; see "Pause"; sleep 3; shot 8-resumed; alive "이어서"
+
+echo "처음 설치"
+adbt 60 uninstall "$PKG" > /dev/null; adbt 300 install -r "$NEW" || fail "새로 설치"
+adbt 120 shell am start -W -n "$PKG/.MainActivity" > /dev/null || fail "처음 켜기"
+see "Start"; first=$(pid); sleep 25; shot 9-fresh; alive "처음 켜기"
+tap "Start"; see "On to dusk"; sleep 3; shot 10-first-day; alive "첫 낮"
 
 sleep 2; since | grep -aq "$PKG" || fail "새 버전의 기록이 없다"
 since | grep -aE " (Bastion|Saves|Extras) *:" | tail -n 12
