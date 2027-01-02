@@ -19,7 +19,12 @@ enum class Blessing(val id: String, val maxStack: Int, val needs: List<String> =
 
     /** Fusions: offered once both parts are held. */
     COMET("comet", 1, listOf("burst", "frost")),
-    ECLIPSE("eclipse", 1, listOf("twin", "edge"));
+    ECLIPSE("eclipse", 1, listOf("twin", "edge")),
+
+    /** Since 2.0.0. New ones go to the end. */
+    WEIGHT("weight", 3),
+    REACH("reach", 2),
+    LANDSLIDE("landslide", 1, listOf("weight", "reach"));
 
     val isFusion: Boolean get() = needs.isNotEmpty()
 
@@ -43,21 +48,25 @@ class Blessings(ids: List<String> = emptyList()) {
     fun held(): List<Pair<Blessing, Int>> = Blessing.entries.filter { get(it) > 0 }.map { it to get(it) }
 
     val maxCharges: Int get() = 3 + get(Blessing.CHARGE)
-    val chargePerTick: Float get() = (1f + 0.25f * get(Blessing.SWIFT)) / 50f
-    val slashDamage: Float get() = 23f * (1f + 0.25f * get(Blessing.EDGE))
-    val slashStunTicks: Int get() = 18 * get(Blessing.FROST)
-    /** Share of the slash repeated by the afterimage; 0 without it. */
+    /** Cuts regained per second. */
+    val chargeRate: Float get() = 0.36f * (1f + 0.25f * get(Blessing.SWIFT))
+    val chargePerKill: Float get() = 0.1f + 0.06f * get(Blessing.LEECH)
+    val cutDamage: Float get() = 12f * (1f + 0.25f * get(Blessing.EDGE))
+    val cutLength: Float get() = 4.4f * (1f + 0.2f * get(Blessing.REACH) + 0.2f * get(Blessing.LANDSLIDE))
+    val frostSeconds: Float get() = 0.9f * get(Blessing.FROST)
+    /** Share of the cut repeated by the afterimage; 0 without it. */
     val echo: Float get() = 0.4f * get(Blessing.TWIN)
-    val burstDamage: Int get() = if (get(Blessing.BURST) == 0) 0 else 12 + 12 * get(Blessing.BURST) + 20 * get(Blessing.COMET)
-    val burstRadius: Float get() = 95f + 65f * get(Blessing.COMET)
-    val healPerKill: Float get() = 1.5f * get(Blessing.LEECH)
+    val burstDamage: Float get() = if (get(Blessing.BURST) == 0) 0f else 10f + 12f * get(Blessing.BURST) + 20f * get(Blessing.COMET)
+    val burstRadius: Float get() = 1.25f + 0.8f * get(Blessing.COMET)
     val boltJumps: Int get() = get(Blessing.CHAIN)
-    fun towerReload(base: Int): Int = maxOf(5, (base * (1f - 0.15f * get(Blessing.RAPID))).toInt())
-    val wallThorns: Int get() = 10 * get(Blessing.THORNS)
-    val extraShardChance: Float get() = 0.25f * get(Blessing.HARVEST)
-    val coreHealPerSurge: Int get() = 2 * get(Blessing.MENDING)
-    /** Hits in a row between two surges. */
-    val surgeEvery: Int get() = if (get(Blessing.ECLIPSE) > 0) 15 else 25
+    fun towerReload(base: Float): Float = base * (1f - 0.15f * get(Blessing.RAPID))
+    val wallThorns: Float get() = 10f * get(Blessing.THORNS)
+    val extraShardChance: Float get() = 0.15f * get(Blessing.HARVEST)
+    val coreHealPerEclipse: Int get() = 3 * get(Blessing.MENDING)
+    /** Links from one eclipse to the next. */
+    val eclipseEvery: Int get() = if (get(Blessing.ECLIPSE) > 0) 38 else 60
+    /** How hard a falling body strikes those below it. */
+    val fallForce: Float get() = 1f + 0.3f * get(Blessing.WEIGHT) + 0.6f * get(Blessing.LANDSLIDE)
 
     /** Three different choices. A fusion that has just become possible always shows up. */
     fun roll(random: Random, count: Int = 3): List<Blessing> {
@@ -69,37 +78,8 @@ class Blessings(ids: List<String> = emptyList()) {
     }
 }
 
-/** Damage grows with the streak and tops out at double. */
-fun comboMultiplier(combo: Int): Float = 1f + (combo * 0.02f).coerceAtMost(1f)
+/** Damage grows with the streak and tops out at half again. */
+fun comboMultiplier(combo: Int): Float = 1f + (combo * 0.01f).coerceAtMost(0.5f)
 
 /** Moonlight needed for the next blessing after [taken] of them this run. */
-fun moonlightFor(taken: Int): Int = 18 + taken * 14
-
-/** Distance from point p to the segment a-b, all in the battle's logical units. */
-fun distanceToPath(px: Float, py: Float, ax: Float, ay: Float, bx: Float, by: Float): Float {
-    val dx = bx - ax
-    val dy = by - ay
-    val len2 = dx * dx + dy * dy
-    val t = if (len2 == 0f) 0f else (((px - ax) * dx + (py - ay) * dy) / len2).coerceIn(0f, 1f)
-    return kotlin.math.hypot(px - (ax + dx * t), py - (ay + dy * t))
-}
-
-/** Something the screen and the speaker should react to. Never read back by the rules. */
-sealed interface BattleEvent {
-    data class Slash(val fromX: Float, val fromY: Float, val toX: Float, val toY: Float, val hits: Int, val echo: Boolean) : BattleEvent
-    data class Burst(val x: Float, val y: Float, val radius: Float) : BattleEvent
-    data class Surge(val combo: Int) : BattleEvent
-    data class Slain(val count: Int, val big: Boolean) : BattleEvent
-    data class Strike(val x: Float, val y: Float, val radius: Float, val hitHero: Boolean) : BattleEvent
-    data class Zap(val fromX: Float, val fromY: Float, val toX: Float, val toY: Float) : BattleEvent
-    data object Bolt : BattleEvent
-    data object NoCharge : BattleEvent
-    data object CoreHit : BattleEvent
-    data object HeroHit : BattleEvent
-    data object WallBroken : BattleEvent
-    data object BlessingReady : BattleEvent
-    data object ChampionArrives : BattleEvent
-}
-
-/** Ground that is about to be struck: leave it before [ticksLeft] runs out. */
-data class DangerZone(val x: Float, val y: Float, val radius: Float, val ticksLeft: Int, val totalTicks: Int, val damage: Int)
+fun moonlightFor(taken: Int): Int = 34 + taken * 16

@@ -31,3 +31,7 @@
 *.apk       binary
 *.aab       binary
 *.keystore  binary
+*.fig       binary
+*.bin       binary
+*.db        binary
+*.woff2     binary

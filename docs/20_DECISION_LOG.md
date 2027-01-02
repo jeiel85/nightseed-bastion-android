@@ -172,3 +172,61 @@ Reason:
 - Forced ads break the pace of a night, and the project does not sell power.
 
 Status: Accepted
+
+## 2027-01-02 - The night becomes one castle wall, drawn by our own OpenGL ES 3.0 renderer
+
+Decision:
+
+- The game is seen head on: one wall, the core on top, foes climbing it. Cutting a climber makes it fall and sweep the ones below.
+- The scene is drawn with OpenGL ES 3.0 by a small renderer of our own (`world/`), behind Compose screens. No game engine. `uses-feature glEsVersion 3.0` is required.
+- The rules of the night (`siege/`) are plain Kotlin at 60 steps a second, without Android and without clocks, and tell what happened through `Happening`.
+- Figures, works and the wall are modelled and baked in Blender by scripts in `tools/world`; sounds are computed by `tools/audio`.
+
+Reason:
+
+- The studio-quality bar could not be met by painted sprites on a Canvas, and falling bodies need depth.
+- libGDX, Godot or Unity would each replace the activity, the saves, the billing and the ads around the game, and add megabytes. What is needed is one fixed view of one wall.
+- The same scene code runs on a PC (`tools/desk`), so every picture can be looked at without a device, and bots can play whole runs in seconds.
+- OpenGL ES 2.0 alone lacks the texture formats and instancing used here. Nearly every device on Android 7 or later has 3.0.
+
+Status: Accepted
+
+## 2027-01-02 - Saves keep their format; the run gets a seed
+
+Decision:
+
+- Database name, tables, version 1, keys and preference names stay as in 1.1.1. `RunPhaseSaveModel` gains `seed`.
+- Foes, dusk offers and dawn rewards are drawn from the seed and the night.
+
+Reason:
+
+- Runs, Seed Ash, Forge upgrades and the purchase must survive the update. `SavesTest` opens files written by the real 1.1.1 code.
+- What is shown at dusk must be what comes, also after the app was killed (P2-019).
+
+Status: Accepted
+
+## 2027-01-02 - Phones stay upright, tablets turn freely; the title asks before it continues
+
+Decision:
+
+- On phones the activity is fixed to portrait. On large screens it follows the device, and a low wide window puts the controls at the right.
+- The app opens on the title with "Continue", instead of jumping into the saved run.
+
+Reason:
+
+- The wall is taller than wide, and a run is played with one hand. Large screens may not be locked by an app that targets API 36.
+- A night must not start before the player is ready, and the title is the picture the game is known by.
+
+Status: Accepted
+
+## 2027-01-02 - Gradle 9.4.1
+
+Decision:
+
+- The wrapper moves from 9.3.1 to 9.4.1.
+
+Reason:
+
+- On the development PC 9.3.1 fails to compile `settings.gradle.kts`; 9.4.1 does not. CI builds with both (1.1.1 is still built with 9.3.1 for the upgrade check).
+
+Status: Accepted

@@ -1,10 +1,8 @@
 package com.jeiel85.nightseedbastion.ui.components
 
-import androidx.annotation.DrawableRes
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.Image
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -14,16 +12,26 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,196 +41,118 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import com.jeiel85.nightseedbastion.ui.LocalAudio
 import com.jeiel85.nightseedbastion.ui.Sfx
 import com.jeiel85.nightseedbastion.ui.theme.Night
 
-val PanelShape = CutCornerShape(10.dp)
-private val ButtonShape = CutCornerShape(12.dp)
+/** Nothing written on the wall runs wider than this, on a tablet either. */
+val Wide = 520.dp
 
-fun Modifier.nightPanel(edge: Color = Night.Edge, alpha: Float = 0.92f): Modifier = this
-    .clip(PanelShape)
-    .background(Brush.verticalGradient(listOf(Night.PanelHigh.copy(alpha = alpha), Night.Panel.copy(alpha = alpha))))
-    .border(1.dp, Brush.verticalGradient(listOf(edge.copy(alpha = 0.95f), edge.copy(alpha = 0.35f))), PanelShape)
-
+/** A press with the sound of stone and a light tick in the hand. */
 @Composable
-fun Art(@DrawableRes id: Int, size: Dp, modifier: Modifier = Modifier, silhouette: Boolean = false, description: String? = null) {
-    Image(
-        painter = painterResource(id),
-        contentDescription = description,
-        contentScale = ContentScale.Fit,
-        colorFilter = if (silhouette) ColorFilter.tint(Color(0xFF05060B)) else null,
-        modifier = modifier.size(size),
-    )
+fun Modifier.press(role: Role = Role.Button, enabled: Boolean = true, sound: Sfx? = Sfx.TAP, source: MutableInteractionSource? = null, onClick: () -> Unit): Modifier {
+    val audio = LocalAudio.current; val view = LocalView.current; val from = source ?: remember { MutableInteractionSource() }
+    return clickable(from, null, enabled, role = role) { sound?.let { audio?.play(it) }; audio?.buzz(view); onClick() }
 }
 
-/** Full-bleed painting with a scrim that keeps the text areas at the top and bottom readable. */
+/** The one thing to do on a screen: bone, with ink on it. */
 @Composable
-fun ArtBackdrop(
-    @DrawableRes id: Int,
-    top: Float = 0.35f,
-    bottom: Float = 0.9f,
-    alignment: Alignment = Alignment.Center,
-    content: @Composable BoxScope.() -> Unit,
-) {
-    Box(Modifier.fillMaxSize().background(Night.Ink)) {
-        Image(painterResource(id), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = alignment)
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(
-                    0f to Night.Ink.copy(alpha = top),
-                    0.35f to Color.Transparent,
-                    0.55f to Night.Ink.copy(alpha = bottom * 0.35f),
-                    1f to Night.Ink.copy(alpha = bottom),
-                )
-            )
-        )
-        content()
-    }
-}
-
-enum class ButtonTone { PRIMARY, DANGER, QUIET }
-
-@Composable
-fun NightButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    tone: ButtonTone = ButtonTone.PRIMARY,
-    enabled: Boolean = true,
-    @DrawableRes art: Int? = null,
-) {
-    val audio = LocalAudio.current
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, label = "press")
-    val fill = when {
-        !enabled -> listOf(Color(0xFF2A2D3A), Color(0xFF1D202B))
-        tone == ButtonTone.PRIMARY -> listOf(Color(0xFFF8DF9A), Color(0xFFC98E3C))
-        tone == ButtonTone.DANGER -> listOf(Color(0xFFD8474F), Color(0xFF82202F))
-        else -> listOf(Night.PanelHigh.copy(alpha = 0.95f), Night.Panel.copy(alpha = 0.95f))
-    }
-    val ink = when {
-        !enabled -> Night.Mute.copy(alpha = 0.7f)
-        tone == ButtonTone.PRIMARY -> Color(0xFF2B1A08)
-        else -> Night.Text
-    }
-    val edge = when {
-        !enabled -> Night.Mute.copy(alpha = 0.25f)
-        tone == ButtonTone.PRIMARY -> Color(0xFFFFF0C4)
-        tone == ButtonTone.DANGER -> Color(0xFFFF9AA0)
-        else -> Night.Edge
-    }
+fun SolidButton(text: String, modifier: Modifier = Modifier, note: String? = null, enabled: Boolean = true, sound: Sfx? = Sfx.TAP, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }; val down by source.collectIsPressedAsState()
     Row(
-        modifier = modifier
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .heightIn(min = 52.dp)
-            .clip(ButtonShape)
-            .background(Brush.verticalGradient(fill))
-            .border(1.5.dp, Brush.verticalGradient(listOf(edge, edge.copy(alpha = 0.3f))), ButtonShape)
-            .clickable(interaction, indication = null, enabled = enabled, role = Role.Button) {
-                audio?.play(Sfx.TAP, 0.7f)
-                onClick()
-            }
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
+        modifier.fillMaxWidth().heightIn(min = 58.dp).clip(RoundedCornerShape(3.dp)).background(if (!enabled) Night.Bone.copy(alpha = 0.22f) else if (down) Color(0xFFCFC6B0) else Night.Bone).press(enabled = enabled, sound = sound, source = source, onClick = onClick).padding(horizontal = 20.dp, vertical = 12.dp),
+        Arrangement.Center, Alignment.CenterVertically,
     ) {
-        if (art != null) Art(art, 28.dp)
-        Text(text, color = ink, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+        Text(text, color = if (enabled) Night.Ink else Night.Bone.copy(alpha = 0.6f), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+        if (note != null) Text(note, Modifier.padding(start = 10.dp), color = if (enabled) Night.Ink.copy(alpha = 0.72f) else Night.Bone.copy(alpha = 0.5f), style = MaterialTheme.typography.bodyMedium)
     }
 }
 
+/** Everything else one can do: only the word. */
 @Composable
-fun StatChip(@DrawableRes art: Int, value: String, label: String, modifier: Modifier = Modifier, color: Color = Night.Text) {
-    Row(
-        modifier = modifier.nightPanel(alpha = 0.82f).padding(horizontal = 8.dp, vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Art(art, 28.dp)
-        Column {
-            Text(label, color = Night.Mute, style = MaterialTheme.typography.labelMedium, maxLines = 1)
-            Text(value, color = color, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-        }
+fun PlainButton(text: String, modifier: Modifier = Modifier, color: Color = Night.Bone, enabled: Boolean = true, onClick: () -> Unit) =
+    Box(modifier.heightIn(min = 48.dp).sizeIn(minWidth = 48.dp).press(enabled = enabled, onClick = onClick).padding(vertical = 10.dp), Alignment.Center) {
+        Text(text, color = if (enabled) color else color.copy(alpha = 0.4f), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
     }
-}
 
 @Composable
-fun Bar(fraction: Float, color: Color, modifier: Modifier = Modifier, height: Dp = 8.dp) {
-    val shape = CutCornerShape(3.dp)
-    Box(modifier.height(height).clip(shape).background(Color.Black.copy(alpha = 0.55f)).border(1.dp, Color.White.copy(alpha = 0.14f), shape)) {
-        Box(
-            Modifier.fillMaxHeight().fillMaxWidth(fraction.coerceIn(0f, 1f))
-                .background(Brush.verticalGradient(listOf(color, color.copy(alpha = 0.6f))))
-        )
-    }
-}
+fun Line(modifier: Modifier = Modifier) = Spacer(modifier.fillMaxWidth().height(1.dp).background(Night.Line))
 
 @Composable
-fun NightDialog(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    Dialog(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier.widthIn(max = 460.dp).fillMaxWidth().nightPanel(alpha = 0.98f).padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Text(title, color = Night.Moon, style = MaterialTheme.typography.titleLarge)
-            content()
-        }
+fun Heading(text: String, modifier: Modifier = Modifier, color: Color = Night.Bone) = Text(text, modifier.semantics { heading() }, color = color, style = MaterialTheme.typography.displaySmall)
+
+/** One thing to choose out of a list: a name, what it does, and at the end what it costs. */
+@Composable
+fun Choice(name: String, modifier: Modifier = Modifier, enabled: Boolean = true, sound: Sfx? = Sfx.TAP, lead: (@Composable () -> Unit)? = null, end: (@Composable () -> Unit)? = null, onClick: () -> Unit, body: @Composable ColumnScope.() -> Unit) =
+    Row(modifier.fillMaxWidth().heightIn(min = 64.dp).press(enabled = enabled, sound = sound, onClick = onClick).padding(vertical = 11.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        lead?.invoke()
+        Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) { Text(name, color = Night.Bone.copy(alpha = if (enabled) 1f else 0.5f), style = MaterialTheme.typography.titleMedium); body() }
+        end?.invoke()
     }
-}
 
 @Composable
-fun ConfirmDialog(
-    title: String,
-    body: String,
-    confirm: String,
-    cancel: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-    enabled: Boolean = true,
-    tone: ButtonTone = ButtonTone.DANGER,
-    confirmModifier: Modifier = Modifier,
-) {
-    NightDialog(title, onDismiss) {
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-            Text(body, color = Night.Text, style = MaterialTheme.typography.bodyLarge)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            NightButton(cancel, onDismiss, Modifier.weight(1f), ButtonTone.QUIET)
-            NightButton(confirm, onConfirm, confirmModifier.weight(1f), tone, enabled)
-        }
-    }
+fun Note(text: String, modifier: Modifier = Modifier, color: Color = Night.Mute) = Text(text, modifier, color = color, style = MaterialTheme.typography.bodyMedium)
+
+/** Small moons that say how far something has come, out of how many. */
+@Composable
+fun Pips(filled: Int, of: Int, modifier: Modifier = Modifier, size: Dp = 7.dp, label: String) = Row(modifier.semantics { contentDescription = label }, Arrangement.spacedBy(5.dp)) {
+    repeat(of) { i -> Canvas(Modifier.size(size)) { if (i < filled) drawCircle(Night.Moon) else drawCircle(Night.Mute.copy(alpha = 0.5f), style = Stroke(1.dp.toPx())) } }
 }
 
-/** The seven nights as a row of moons: past ones lit, tonight outlined. */
+/** A window that is wide but hardly high, as in a split screen: what otherwise lies at the foot then stands at the right. */
+val low: Boolean @Composable get() = LocalConfiguration.current.let { it.screenHeightDp < 480 && it.screenWidthDp > it.screenHeightDp }
+val side: Dp @Composable get() = (LocalConfiguration.current.screenWidthDp.dp / 2 - 76.dp).coerceIn(230.dp, Wide + 48.dp)
+
+/** What lies at the foot of the picture. The wall goes dark under it, so there is no card and no frame. */
 @Composable
-fun NightTrack(night: Int, total: Int, modifier: Modifier = Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-        for (i in 1..total) {
-            val shape = CutCornerShape(50)
-            Box(
-                Modifier.size(if (i == night) 13.dp else 9.dp).clip(shape)
-                    .background(if (i < night) Night.Moon else if (i == night) Night.Ember else Color.White.copy(alpha = 0.14f))
-                    .border(1.dp, if (i == night) Night.Text else Color.Transparent, shape)
-            )
-        }
-    }
+fun BoxScope.Foot(modifier: Modifier = Modifier, onBack: (() -> Unit)? = null, most: Float = 0.74f, content: @Composable ColumnScope.() -> Unit) {
+    if (onBack != null) BackHandler(onBack = onBack)
+    val high = LocalConfiguration.current.screenHeightDp.dp; val deaf = Modifier.pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } }
+    if (low) Box(
+        Modifier.align(Alignment.CenterEnd).fillMaxHeight()
+            .drawBehind { val rise = 56.dp.toPx(); drawRect(Brush.horizontalGradient(0f to Color.Transparent, rise / (size.width + rise) to Night.Ink.copy(alpha = 0.84f), 1f to Night.Ink.copy(alpha = 0.97f), startX = -rise, endX = size.width), Offset(-rise, 0f), Size(size.width + rise, size.height)) }
+            .then(deaf).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End)),
+        Alignment.BottomCenter,
+    ) { Column(modifier.width(side).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 12.dp), content = content) }
+    else Box(
+        Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+            .drawBehind { val rise = 72.dp.toPx(); drawRect(Brush.verticalGradient(0f to Color.Transparent, rise / (size.height + rise) to Night.Ink.copy(alpha = 0.80f), 1f to Night.Ink.copy(alpha = 0.97f), startY = -rise, endY = size.height), Offset(0f, -rise), Size(size.width, size.height + rise)) }
+            .then(deaf),
+        Alignment.TopCenter,
+    ) { Column(modifier.windowInsetsPadding(WindowInsets.navigationBars).widthIn(max = Wide + 48.dp).fillMaxWidth().heightIn(max = high * most).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(top = 6.dp, bottom = 18.dp), content = content) }
 }
 
+/** A line across the top, clear of the cut-outs. [shade] is how dark it gets behind it: at night the moon hangs there, and it has something to say. */
 @Composable
-fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier, color = Night.Moon, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+fun BoxScope.Head(modifier: Modifier = Modifier, shade: Float = 1f, content: @Composable RowScope.() -> Unit) = Row(
+    Modifier.align(Alignment.TopCenter).fillMaxWidth().drawBehind { val fall = 36.dp.toPx(); drawRect(Brush.verticalGradient(0f to Night.Ink.copy(alpha = 0.86f * shade), 0.55f to Night.Ink.copy(alpha = 0.58f * shade), 1f to Color.Transparent, endY = size.height + fall), size = Size(size.width, size.height + fall)) }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).then(modifier).padding(horizontal = 20.dp, vertical = 8.dp),
+    Arrangement.SpaceBetween, Alignment.Top, content,
+)
+
+/** Asks before something that cannot be taken back. */
+@Composable
+fun BoxScope.Ask(title: String, body: String, yes: String, no: String, onYes: () -> Unit, onNo: () -> Unit) {
+    Box(Modifier.fillMaxSize().background(Night.Ink.copy(alpha = 0.55f)).pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } })
+    Foot(onBack = onNo) {
+        Text(title, color = Night.Bone, style = MaterialTheme.typography.titleLarge)
+        Note(body, Modifier.padding(top = 6.dp, bottom = 16.dp))
+        SolidButton(yes, onClick = onYes)
+        PlainButton(no, Modifier.fillMaxWidth(), onClick = onNo)
+    }
 }

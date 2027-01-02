@@ -88,13 +88,18 @@ All gameplay data should be JSON-first where practical.
 
 ## Android Save (Room, schema version 1)
 
-The Android app stores its state in Room database `nightseed_bastion_db`, tables `account_state` and `active_run` (`data/GameModels.kt`). The JSON document above is the earlier design and is not used by the Android app.
+The Android app stores its state in Room database `nightseed_bastion_db`, tables `account_state` and `active_run` (`data/GameEntities.kt`). The JSON document above is the earlier design and is not used by the Android app.
 
 `active_run` JSON columns:
 
 - `placedBuildingsJson`: map of `"<LANE>_<POSITION>"` to `{id, typeId, level, maxHp, currentHp}`.
 - `activeBargainsJson`: list of bargain ids in force for the run.
-- `runLogJson`: since v1.0.9 the run's phase state, `{duskNight, duskBargainIds, bargainTakenNight, dawnPendingNight, dawnRewardIds}`. A night number of `-1`, a night other than `currentNight`, `"[]"` (every save before v1.0.9) or an unreadable value all mean "no phase state".
+- `runLogJson`: since v1.0.9 the run's phase state, `{duskNight, duskBargainIds, bargainTakenNight, dawnPendingNight, dawnRewardIds}`; since v1.1.0 also blessings, moon tier and the extras already used. A night number of `-1`, a night other than `currentNight`, `"[]"` (every save before v1.0.9) or an unreadable value all mean "no phase state".
+- `runLogJson.seed` (v2.0.0): the seed of the run. Night *n* is drawn from seed and *n*, so the foes shown at dusk are the ones that come, also after the app was killed. A save without it (`0`, every save before v2.0.0) is given a new seed when it is opened.
+
+Nothing else changed in v2.0.0: same database name, same tables, same version, same keys. Files that the real 1.1.1 code wrote are kept in `app/src/test/resources/saves/1.1.1` (made by `tools/saves/MakeSaves111.kt`), and `SavesTest` opens each of them. Do not raise the database version without a migration: `fallbackToDestructiveMigration` would erase every run and all Seed Ash.
+
+Preferences: `settings` holds `sound`, `music`, `haptics`, and since v2.0.0 `shake` and `wall_detail` (the detail the device could draw, chosen by the app). `store` holds `noads`, `extras_day`, `extras_used`.
 
 ## Migration Policy
 

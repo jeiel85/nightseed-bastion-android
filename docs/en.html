@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nightseed Bastion</title>
+<meta name="description" content="A castle wall defense where you slash the climbers off the wall. Build by day, bargain at dusk, hold for seven nights.">
+<meta property="og:title" content="Nightseed Bastion">
+<meta property="og:description" content="A castle wall defense where you slash the climbers off the wall. Build by day, bargain at dusk, hold for seven nights.">
+<meta property="og:image" content="https://jeiel85.github.io/nightseed-bastion-android/og-image.jpg">
+<meta property="og:url" content="https://jeiel85.github.io/nightseed-bastion-android/en.html">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#05070c">
+<link rel="alternate" hreflang="ko" href="https://jeiel85.github.io/nightseed-bastion-android/">
+<link rel="alternate" hreflang="en" href="https://jeiel85.github.io/nightseed-bastion-android/en.html">
+<link rel="icon" type="image/png" href="icon-512.png">
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/title.woff2" crossorigin>
+<style>
+@font-face{font-family:"Song Myung Web";src:url(assets/fonts/title.woff2) format("woff2");font-display:swap}
+:root{--ink:#05070c;--bone:#f1ead9;--mute:#a7adba;--moon:#aed4f5;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{background:var(--ink);color:var(--bone);font:400 1.06rem/1.75 Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;word-break:keep-all;overflow-wrap:break-word}
+h1,h2,h3{font-family:"Song Myung Web",serif;font-weight:400;line-height:1.16;text-wrap:balance}
+a{color:inherit;text-underline-offset:.25em}
+a:focus-visible{outline:2px solid var(--moon);outline-offset:4px}
+.wrap{width:min(1180px,100% - 3rem);margin-inline:auto}
+.top{position:relative;min-height:100svh;display:grid;align-items:end;overflow:hidden}
+.top picture,.part img{position:absolute;inset:0;width:100%;height:100%}
+.top img,.part img{width:100%;height:100%;object-fit:cover}
+.top img{object-position:40% 30%}
+.top::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,var(--ink),transparent 22%),linear-gradient(to left,rgb(5 7 12/.90),rgb(5 7 12/.74) 26%,transparent 54%)}
+.top .wrap{position:relative;z-index:1;display:grid;padding-block:0 clamp(3rem,13vh,8rem)}
+.top .wrap>div{justify-self:end;width:min(33rem,42%)}
+.other{position:absolute;z-index:2;top:1.4rem;right:1.5rem;padding:.35rem .6rem;text-decoration:none;font-size:.95rem;text-shadow:0 1px 8px #000}
+h1{font-size:clamp(3.4rem,7.4vw,6.6rem);line-height:1.04}
+.lead{margin:1.1rem 0 1.9rem;font-size:clamp(1.12rem,2.1vw,1.45rem);line-height:1.5}
+.get{display:inline-block;background:var(--bone);color:#10131b;padding:.95rem 1.7rem;border-radius:3px;font-weight:700;text-decoration:none}
+.get:hover{background:#fff}
+.note{margin-top:1rem;color:var(--mute);font-size:.95rem}
+.part{position:relative;min-height:min(92svh,860px);display:grid;align-items:center;overflow:hidden}
+.part::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,var(--ink),transparent 16%,transparent 84%,var(--ink)),linear-gradient(to right,rgb(5 7 12/.90),rgb(5 7 12/.66) 30%,transparent 56%)}
+.part.r::after{background:linear-gradient(to bottom,var(--ink),transparent 16%,transparent 84%,var(--ink)),linear-gradient(to left,rgb(5 7 12/.90),rgb(5 7 12/.66) 30%,transparent 56%)}
+.part .wrap{position:relative;z-index:1;display:grid}
+.part .wrap>div{max-width:25rem}
+.part.r .wrap>div{justify-self:end}
+h2{font-size:clamp(2rem,4.2vw,3.2rem);margin-bottom:1.1rem}
+.shots{padding-block:clamp(3rem,8vw,6rem)}
+.strip{display:grid;grid-auto-flow:column;grid-auto-columns:min(62vw,268px);gap:14px;overflow-x:auto;padding:0 max(1.5rem,(100vw - 1180px)/2) 1rem;scroll-padding-inline:max(1.5rem,(100vw - 1180px)/2);scroll-snap-type:x proximity}
+.strip img{display:block;width:100%;height:auto;aspect-ratio:9/16;scroll-snap-align:start}
+.more{display:grid;gap:2.2rem clamp(2rem,5vw,4.5rem);grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));padding-block:1rem clamp(3rem,8vw,5.5rem)}
+h3{font-size:1.4rem;margin-bottom:.5rem}
+.more p{color:var(--mute)}
+footer{border-top:1px solid rgb(241 234 217/.16);padding-block:2rem 3rem;color:var(--mute);font-size:.94rem}
+footer nav{display:flex;flex-wrap:wrap;gap:.4rem 1.6rem;margin-bottom:.8rem;color:var(--bone)}
+@media(max-width:760px){
+.top{min-height:0;display:block}
+.top picture{position:relative;display:block;height:min(66svh,150vw)}
+.top img{object-position:50% 0}
+.top::after{display:none}
+.top picture::after{content:"";position:absolute;inset:76% 0 0;background:linear-gradient(to top,var(--ink),transparent)}
+.top .wrap{margin-top:-2.2rem;padding-bottom:3.5rem}
+.top .wrap>div{justify-self:start;width:auto}
+.part{min-height:0;display:block}
+.part img{position:static;height:auto;aspect-ratio:4/5}
+.part::after,.part.r::after{display:none}
+.part .wrap{padding-block:1.5rem 3.5rem}.part.r .wrap>div{justify-self:start}
+}
+</style>
+</head>
+<body>
+<header class="top">
+<a class="other" href="index.html" hreflang="ko" lang="ko">한국어</a>
+<picture><source media="(max-width:760px)" srcset="assets/img/key-tall.jpg"><img src="assets/img/key-wide.jpg" alt="" width="2400" height="1400" fetchpriority="high"></picture>
+<div class="wrap"><div><h1>Nightseed<br>Bastion</h1><p class="lead">They climb your wall every night.<br>Slash them off it.</p><a class="get" href="https://play.google.com/store/apps/details?id=com.jeiel85.nightseedbastion">See it on Google Play</a><p class="note">In closed testing for now. Runs on Android 7.0 and later.</p></div></div>
+</header>
+<main>
+<section class="part l"><img src="assets/img/night.jpg" alt="" width="2000" height="1125" loading="lazy"><div class="wrap"><div><h2>Draw across the wall</h2><p>Whatever hangs along your line is cut. The higher it has climbed, the more it takes down with it. A long streak darkens the moon, and a full eclipse strikes the whole wall.</p></div></div></section>
+<section class="part r"><img src="assets/img/day.jpg" alt="" width="2000" height="1125" loading="lazy"><div class="wrap"><div><h2>Build on the wall by day</h2><p>Nine places hold watchtowers, braziers, thorn walls, snares, wells and bells. Foes in the light of a brazier are cut deeper. See which way will be crowded tonight, then choose.</p></div></div></section>
+<section class="part l"><img src="assets/img/dusk.jpg" alt="" width="2000" height="1125" loading="lazy"><div class="wrap"><div><h2>Bargain at dusk</h2><p>Before night falls you see how many will come, and where. A pact makes you stronger and asks for something until the run is over.</p></div></div></section>
+<section class="part r"><img src="assets/img/herald.jpg" alt="" width="2000" height="1125" loading="lazy"><div class="wrap"><div><h2>The Herald comes on night seven</h2><p>One cut does not bring it down. Cut both arms, one soon after the other, and it lets go. A win opens the next moon tier, up to ten.</p></div></div></section>
+<section class="shots"><div class="wrap"><h2>Screens</h2></div><div class="strip" tabindex="0" role="region" aria-label="Screens">
+<img src="store-assets/screenshots/en/phone-01.jpg" alt="Cutting foes at night" width="1080" height="1920" loading="lazy">
+<img src="store-assets/screenshots/en/phone-02.jpg" alt="The Herald on the wall" width="1080" height="1920" loading="lazy">
+<img src="store-assets/screenshots/en/phone-03.jpg" alt="Building by day" width="1080" height="1920" loading="lazy">
+<img src="store-assets/screenshots/en/phone-04.jpg" alt="Choosing a blessing" width="1080" height="1920" loading="lazy">
+<img src="store-assets/screenshots/en/phone-05.jpg" alt="A pact at dusk" width="1080" height="1920" loading="lazy">
+<img src="store-assets/screenshots/en/phone-06.jpg" alt="Title screen" width="1080" height="1920" loading="lazy">
+</div></section>
+<section class="wrap more">
+<div><h3>Ads and purchases</h3><p>Free to play. An ad plays only when you choose one, to fight a lost night again or to take an extra reward. Remove ads once and the same extras come without them.</p></div>
+<div><h3>Saves</h3><p>There is no login. Your run and your records stay on the device.</p></div>
+<div><h3>Requirements</h3><p>Android 7.0 or later with OpenGL ES 3.0. In English and Korean.</p></div>
+</section>
+</main>
+<footer><div class="wrap"><nav><a href="privacy.html">Privacy policy</a><a href="mailto:pedaiah85@gmail.com">Contact</a><a href="https://github.com/jeiel85/nightseed-bastion-android">GitHub</a></nav><p>© 2026–2027 EL Studio</p><p>Typefaces: Song Myung and Pretendard (SIL Open Font License)</p></div></footer>
+</body>
+</html>
