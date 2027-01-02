@@ -35,7 +35,9 @@ import com.jeiel85.nightseedbastion.world.Picture
 import java.nio.ByteBuffer
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicBoolean
+import javax.microedition.khronos.egl.EGL10
 import javax.microedition.khronos.egl.EGLConfig
+import javax.microedition.khronos.egl.EGLDisplay
 import javax.microedition.khronos.opengles.GL10
 import kotlin.math.min
 
@@ -113,7 +115,7 @@ class LiveWorld(private val app: Context, private val kept: SharedPreferences, p
     @Composable override fun Picture(modifier: Modifier) {
         AndroidView({ c ->
             GLSurfaceView(c).also { v ->
-                v.setEGLContextClientVersion(3); v.setEGLConfigChooser(8, 8, 8, 0, 0, 0); v.preserveEGLContextOnPause = true
+                v.setEGLContextClientVersion(3); v.setEGLConfigChooser(::plain); v.preserveEGLContextOnPause = true
                 v.setRenderer(this); v.renderMode = GLSurfaceView.RENDERMODE_WHEN_DIRTY; view = v; if (!visible) v.onPause()
                 // On a 90 Hz screen sixty pictures do not fall evenly. Saying what is wanted lets the device choose.
                 if (Build.VERSION.SDK_INT >= 30) v.holder.addCallback(object : SurfaceHolder.Callback {
@@ -123,6 +125,17 @@ class LiveWorld(private val app: Context, private val kept: SharedPreferences, p
                 })
             }
         }, modifier, onRelease = { if (view === it) view = null })
+    }
+
+    /**
+     * Colour only: the wall brings its own depth. Android's own chooser throws on the drawing thread, and with that ends the app,
+     * where no format has exactly the bits asked for; a format with alpha does as well, as the window is opaque anyway.
+     */
+    private fun plain(egl: EGL10, display: EGLDisplay): EGLConfig {
+        val wanted = intArrayOf(EGL10.EGL_RED_SIZE, 8, EGL10.EGL_GREEN_SIZE, 8, EGL10.EGL_BLUE_SIZE, 8, EGL10.EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT, EGL10.EGL_SURFACE_TYPE, EGL10.EGL_WINDOW_BIT, EGL10.EGL_NONE)
+        val n = IntArray(1); egl.eglChooseConfig(display, wanted, null, 0, n); val all = arrayOfNulls<EGLConfig>(n[0]); egl.eglChooseConfig(display, wanted, all, all.size, n)
+        fun bits(c: EGLConfig, what: Int) = IntArray(1).also { egl.eglGetConfigAttrib(display, c, what, it) }[0]
+        return all.filterNotNull().minByOrNull { c -> bits(c, EGL10.EGL_RED_SIZE) * 1000 + bits(c, EGL10.EGL_SAMPLES) * 100 + bits(c, EGL10.EGL_ALPHA_SIZE) * 10 + bits(c, EGL10.EGL_DEPTH_SIZE) / 8 + bits(c, EGL10.EGL_STENCIL_SIZE) / 8 } ?: error("no format for the picture")
     }
 
     override fun onSurfaceCreated(unused: GL10?, config: EGLConfig?) = safely {
@@ -166,7 +179,7 @@ class LiveWorld(private val app: Context, private val kept: SharedPreferences, p
     }
 
     companion object {
-        private const val TAG = "Bastion"; private const val KEY = "wall_detail"; private const val EARLY = 4_000_000L; private const val QUIET_AFTER = 20_000_000_000L
+        private const val TAG = "Bastion"; private const val KEY = "wall_detail"; private const val EARLY = 4_000_000L; private const val QUIET_AFTER = 20_000_000_000L; private const val EGL_OPENGL_ES3_BIT = 0x40
         /** Whether this device can draw it at all (OpenGL ES 3.0). */
         fun fits(context: Context) = context.getSystemService(ActivityManager::class.java).deviceConfigurationInfo.reqGlEsVersion >= 0x30000
     }

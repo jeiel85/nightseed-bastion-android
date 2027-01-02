@@ -81,7 +81,7 @@ fun BoxScope.DayScreen(vm: GameViewModel, world: World) {
 
     if (!settings) Places(run, world, chosen) { chosen = if (chosen == it) "" else it }
     Head(Modifier.padding(top = 6.dp, end = if (beside) side else 0.dp)) {
-        Column {
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(stringResource(R.string.day_before, run.night), color = Night.Bone, style = MaterialTheme.typography.titleMedium)
             Note(stringResource(R.string.core_and_hope, run.core, run.coreMax, run.hope), color = Night.Bone)
         }

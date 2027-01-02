@@ -14,9 +14,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,7 +30,6 @@ import com.jeiel85.nightseedbastion.R
 import com.jeiel85.nightseedbastion.data.BuildingInstance
 import com.jeiel85.nightseedbastion.game.GameViewModel
 import com.jeiel85.nightseedbastion.game.Screen
-import com.jeiel85.nightseedbastion.siege.Happening
 import com.jeiel85.nightseedbastion.siege.Wall
 import com.jeiel85.nightseedbastion.ui.screens.ArchiveScreen
 import com.jeiel85.nightseedbastion.ui.screens.DawnScreen
@@ -38,6 +37,7 @@ import com.jeiel85.nightseedbastion.ui.screens.DayScreen
 import com.jeiel85.nightseedbastion.ui.screens.DuskScreen
 import com.jeiel85.nightseedbastion.ui.screens.EndScreen
 import com.jeiel85.nightseedbastion.ui.screens.NightScreen
+import com.jeiel85.nightseedbastion.ui.screens.Told
 import com.jeiel85.nightseedbastion.ui.screens.TitlePage
 import com.jeiel85.nightseedbastion.ui.screens.TitleScreen
 import com.jeiel85.nightseedbastion.ui.theme.Night
@@ -52,10 +52,10 @@ private fun standing(works: Map<String, BuildingInstance>) = works.map { (key, b
 @Composable
 fun GameRoot(vm: GameViewModel, world: World) {
     var page by rememberSaveable { mutableStateOf(TitlePage.MAIN) }; var archive by rememberSaveable { mutableStateOf(false) }
-    var last by remember { mutableStateOf<Happening?>(null) }; var heard by remember { mutableIntStateOf(0) }
     val audio = LocalAudio.current; val view = LocalView.current; val screen = vm.screen; val look = vm.look
+    val told = remember(vm.siege) { Told() }; val listening by rememberUpdatedState(told)
 
-    DisposableEffect(world, audio) { world.tell = { h -> last = h; heard++; audio?.tell(h, view) }; onDispose { world.tell = {} } }
+    DisposableEffect(world, audio) { world.tell = { h -> listening.hear(h); audio?.tell(h, view) }; onDispose { world.tell = {} } }
     SideEffect { world.calm = audio?.shakeOn == false }
     LaunchedEffect(look?.works, look?.core, look?.coreMax, vm.loaded) {
         if (!vm.loaded) return@LaunchedEffect
@@ -87,7 +87,7 @@ fun GameRoot(vm: GameViewModel, world: World) {
                     Screen.TITLE -> TitleScreen(vm, page, { page = it }) { archive = true }
                     Screen.DAY -> DayScreen(vm, world)
                     Screen.DUSK -> DuskScreen(vm)
-                    Screen.NIGHT -> NightScreen(vm, world, last, heard)
+                    Screen.NIGHT -> NightScreen(vm, world, told)
                     Screen.DAWN -> DawnScreen(vm)
                     Screen.WON, Screen.LOST -> EndScreen(vm)
                 }

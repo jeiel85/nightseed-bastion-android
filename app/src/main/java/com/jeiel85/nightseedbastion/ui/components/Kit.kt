@@ -138,10 +138,10 @@ fun BoxScope.Foot(modifier: Modifier = Modifier, onBack: (() -> Unit)? = null, m
     ) { Column(modifier.windowInsetsPadding(WindowInsets.navigationBars).widthIn(max = Wide + 48.dp).fillMaxWidth().heightIn(max = high * most).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(top = 6.dp, bottom = 18.dp), content = content) }
 }
 
-/** A line across the top, clear of the cut-outs. */
+/** A line across the top, clear of the cut-outs. [shade] is how dark it gets behind it: at night the moon hangs there, and it has something to say. */
 @Composable
-fun BoxScope.Head(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) = Row(
-    Modifier.align(Alignment.TopCenter).fillMaxWidth().drawBehind { val fall = 36.dp.toPx(); drawRect(Brush.verticalGradient(0f to Night.Ink.copy(alpha = 0.86f), 0.55f to Night.Ink.copy(alpha = 0.58f), 1f to Color.Transparent, endY = size.height + fall), size = Size(size.width, size.height + fall)) }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).then(modifier).padding(horizontal = 20.dp, vertical = 8.dp),
+fun BoxScope.Head(modifier: Modifier = Modifier, shade: Float = 1f, content: @Composable RowScope.() -> Unit) = Row(
+    Modifier.align(Alignment.TopCenter).fillMaxWidth().drawBehind { val fall = 36.dp.toPx(); drawRect(Brush.verticalGradient(0f to Night.Ink.copy(alpha = 0.86f * shade), 0.55f to Night.Ink.copy(alpha = 0.58f * shade), 1f to Color.Transparent, endY = size.height + fall), size = Size(size.width, size.height + fall)) }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).then(modifier).padding(horizontal = 20.dp, vertical = 8.dp),
     Arrangement.SpaceBetween, Alignment.Top, content,
 )
 

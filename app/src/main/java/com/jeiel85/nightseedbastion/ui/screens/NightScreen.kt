@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -87,13 +88,33 @@ import kotlinx.coroutines.delay
 
 private val Dark = Shadow(Color(0xCC05070C), Offset(0f, 2f), 10f)
 
-/** What was just said by the night, and how often, so that the same word can be said again. */
-class Word(val text: Int, val at: Int)
+/**
+ * What the night has told so far. Many things happen in one picture, so each is taken in as it comes: the screen only ever
+ * sees the last state of a moment, and would miss an eclipse for the blow that came with it.
+ */
+class Told {
+    /** The last thing worth a word of its own. A new one even for the same text, so that it is said again. */
+    var word by mutableStateOf<Word?>(null); private set
+    var cuts by mutableIntStateOf(0); private set
+    var knocks by mutableIntStateOf(0); private set
+    var sweeps by mutableIntStateOf(0); private set
+
+    fun hear(h: Happening) {
+        when (h) { is Happening.Cut -> if (h.hits > 0) cuts++; is Happening.Knock -> knocks++; Happening.Sweep -> sweeps++; else -> Unit }
+        when (h) {
+            is Happening.Eclipse -> R.string.say_eclipse; Happening.LastLantern -> R.string.say_lantern; Happening.BellRings -> R.string.say_bell
+            is Happening.Arrives -> if (h.kind == Kind.HERALD) R.string.say_herald else R.string.say_champion
+            is Happening.ArmCut -> if (h.both) R.string.say_arms else null
+            else -> null
+        }?.let { word = Word(it) }
+    }
+    class Word(val text: Int)
+}
 
 /** The night: the finger on the wall, and around it only what one has to know. */
 @Composable
 @OptIn(ExperimentalComposeUiApi::class)
-fun BoxScope.NightScreen(vm: GameViewModel, world: World, last: Happening?, heard: Int) {
+fun BoxScope.NightScreen(vm: GameViewModel, world: World, told: Told) {
     val siege = vm.siege ?: return
     val g = world.glance
     var menu by rememberSaveable { mutableStateOf("") }
@@ -120,9 +141,9 @@ fun BoxScope.NightScreen(vm: GameViewModel, world: World, last: Happening?, hear
     if (g == null || over) return
     Top(vm, g) { menu = PAUSE }
     Streak(g.combo)
-    Saying(last, heard)
+    Saying(told.word)
     val free = !choosing && menu.isEmpty()
-    if (vm.isNew && siege.night == 1) FirstNight(g, last, heard, free)
+    if (vm.isNew && siege.night == 1) FirstNight(g, told, free)
     if (free) Bottom(g, world)
     when {
         menu == PAUSE -> Foot(onBack = { menu = "" }) {
@@ -159,7 +180,7 @@ private fun BoxScope.Top(vm: GameViewModel, g: Glance, pause: () -> Unit) {
     val core by animateFloatAsState(g.core / g.coreMax.toFloat(), tween(260), label = "core")
     val hurt = remember { Animatable(0f) }; var before by remember { mutableIntStateOf(g.core) }
     LaunchedEffect(g.core) { if (g.core < before) { hurt.snapTo(1f); before = g.core; hurt.animateTo(0f, tween(700)) } else before = g.core }
-    Head {
+    Head(shade = 0.5f) {
         Column(Modifier.weight(1f)) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Text(stringResource(R.string.nth_night, vm.look?.night ?: g.of.night), color = Night.Bone, style = MaterialTheme.typography.titleMedium.copy(shadow = Dark))
@@ -196,32 +217,23 @@ private fun BoxScope.Streak(combo: Int) {
 
 /** The few things worth a word of their own. */
 @Composable
-private fun BoxScope.Saying(last: Happening?, heard: Int) {
-    val fade = remember { Animatable(0f) }; var words by remember { mutableStateOf<Int?>(null) }
-    LaunchedEffect(heard) {
-        words = when (last) {
-            is Happening.Eclipse -> R.string.say_eclipse; Happening.LastLantern -> R.string.say_lantern; Happening.BellRings -> R.string.say_bell
-            is Happening.Arrives -> if (last.kind == Kind.HERALD) R.string.say_herald else R.string.say_champion
-            is Happening.ArmCut -> if (last.both) R.string.say_arms else return@LaunchedEffect
-            else -> return@LaunchedEffect
-        }
-        fade.snapTo(0f); fade.animateTo(1f, tween(140)); delay(1100); fade.animateTo(0f, tween(480))
-    }
-    val w = words ?: return; if (fade.value <= 0.01f) return
-    Text(stringResource(w), Modifier.align(Alignment.TopCenter).padding(top = if (low) 76.dp else 190.dp, start = 24.dp, end = 24.dp).graphicsLayer { alpha = fade.value; val s = 1.06f - 0.06f * fade.value; scaleX = s; scaleY = s }, color = Night.Bone, style = MaterialTheme.typography.displaySmall.copy(shadow = Dark), textAlign = TextAlign.Center)
+private fun BoxScope.Saying(word: Told.Word?) {
+    val fade = remember { Animatable(0f) }
+    LaunchedEffect(word) { if (word != null) { fade.snapTo(0f); fade.animateTo(1f, tween(140)); delay(1100); fade.animateTo(0f, tween(480)) } }
+    if (word == null || fade.value <= 0.01f) return
+    // On the cornice, under what stands at the top and above where the fight is.
+    val at = if (low) 76.dp else (LocalConfiguration.current.screenHeightDp * 0.205f).dp.coerceAtLeast(126.dp)
+    Text(stringResource(word.text), Modifier.align(Alignment.TopCenter).testTag("word").padding(top = at, start = 24.dp, end = 24.dp).graphicsLayer { alpha = fade.value; val s = 1.06f - 0.06f * fade.value; scaleX = s; scaleY = s }, color = Night.Bone, style = MaterialTheme.typography.displaySmall.copy(shadow = Dark), textAlign = TextAlign.Center)
 }
 
 /** The first night explains itself, one thing after the other and only once each is done. */
 @Composable
-private fun BoxScope.FirstNight(g: Glance, last: Happening?, heard: Int, show: Boolean) {
-    var step by rememberSaveable { mutableIntStateOf(0) }
-    LaunchedEffect(heard, g.charges < 1f, g.ember >= g.sweepCost) {
-        when {
-            step == 0 && last is Happening.Cut && last.hits > 0 -> step = 1
-            step == 1 && last is Happening.Knock -> step = 2
-            step == 3 && g.ember >= g.sweepCost -> step = 4
-            step == 4 && last == Happening.Sweep -> step = 5
-        }
+private fun BoxScope.FirstNight(g: Glance, told: Told, show: Boolean) {
+    var step by rememberSaveable { mutableIntStateOf(0) }; var seen by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(step, told.cuts, told.knocks, told.sweeps, g.ember >= g.sweepCost) {
+        // A lesson counts only what was done since it was given.
+        fun next() { step++; seen = if (step == 1) told.knocks else told.sweeps }
+        when (step) { 0 -> if (told.cuts > 0) next(); 1 -> if (told.knocks > seen) next(); 3 -> if (g.ember >= g.sweepCost) next(); 4 -> if (told.sweeps > seen) next() }
     }
     LaunchedEffect(step) { if (step == 2) { delay(6500); step = 3 }; if (step == 4) { delay(9000); step = 5 } }
     val words = when (step) { 0 -> R.string.hint_cut; 1 -> R.string.hint_fall; 2 -> R.string.hint_moons; 4 -> R.string.hint_sweep; else -> return }; if (!show) return

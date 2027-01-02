@@ -1,5 +1,12 @@
 package com.jeiel85.nightseedbastion
 
+import com.jeiel85.nightseedbastion.ui.title
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.onAllNodesWithTag
+import com.jeiel85.nightseedbastion.siege.Happening
 import android.content.Context
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
@@ -67,6 +74,19 @@ class ScreensTest : Screens() {
         Phone.forget(); open("first"); tap("start"); on(Screen.DAY); shoot("12_first_day"); tap("dusk"); on(Screen.DUSK); reveal("night"); tap("night"); on(Screen.NIGHT); world.go(9f); tick(200)
         rule.onNodeWithTag("hint").assertIsDisplayed(); shoot("12_first_night")
     }
+    /** Much happens in the same moment as the one thing that is worth a word. */
+    @Test fun aWordIsSaidInTheThickOfTheFightAndFadesAgain() {
+        onNight(2, "night"); val blow = Happening.Struck(1, 0f, 5f, torn = false, dead = false); fun words() = rule.onAllNodesWithTag("word").fetchSemanticsNodes().size
+        world.tell(Happening.Eclipse(30)); world.tell(blow); repeat(6) { tick(50) }; assertEquals("the eclipse is named", 1, words())
+        repeat(40) { world.tell(blow); tick(60) }; assertEquals("the word is gone", 0, words())
+    }
+    @Test fun theFirstNightGoesOnWhenTheLessonIsDone() {
+        Phone.forget(); open("first"); tap("start"); on(Screen.DAY); tap("dusk"); on(Screen.DUSK); reveal("night"); tap("night"); on(Screen.NIGHT); tick(200)
+        fun hint(text: Int) = rule.onNodeWithTag("hint").assertTextEquals(rule.activity.getString(text))
+        val blow = Happening.Struck(1, 0f, 5f, torn = true, dead = false)
+        hint(R.string.hint_cut); world.tell(Happening.Cut(emptyList(), 1, 0, false)); world.tell(blow); repeat(6) { tick(50) }
+        hint(R.string.hint_fall); world.tell(Happening.Knock(0f, 3f, 1, 1f)); world.tell(blow); repeat(6) { tick(50) }; hint(R.string.hint_moons)
+    }
     /** The finger goes across a husk; the husk comes down. */
     @Test fun aFingerAcrossTheWallCuts() {
         onNight(5, "night"); val s = vm.siege!!; while (s.foes.none { it.kind == Kind.HUSK && it.state == State.CLIMBING && it.y in 4f..9f }) world.go(0.1f); tick(50)
@@ -114,6 +134,10 @@ class ScreensTest : Screens() {
         tap("RIGHT_OUTER"); behind(if (suffix == "low") "day" else "build"); reveal("watchtower").assertIsDisplayed(); shoot("22_build_$suffix"); rule.onNodeWithTag("watchtower").performClick(); repeat(4) { tick(100) }
         reveal("dusk"); tap("dusk"); on(Screen.DUSK); reveal("night").assertIsDisplayed(); behind("dusk"); shoot("23_dusk_$suffix"); tap("night"); on(Screen.NIGHT); behind("night"); world.go(12f); tick(100)
         shoot("24_night_$suffix"); for (t in listOf("pause", "core", "sweep", "mark")) shown(t)
+    }
+    @Test @Config(qualifiers = "en-w360dp-h640dp-xhdpi") fun theHeraldIsSeenAtDuskOnASmallPhone() {
+        onDay(7); tap("dusk"); on(Screen.DUSK); val kinds = vm.omen().map { it.kind }.distinct(); assertTrue("$kinds", Kind.HERALD in kinds && kinds.size >= 5); shoot("25_dusk_last_small")
+        for (k in kinds) rule.onNodeWithContentDescription(rule.activity.getString(k.title)).assertIsDisplayed().assertWidthIsAtLeast(36.dp)
     }
     @Test @Config(qualifiers = "en-w360dp-h640dp-xhdpi") fun smallEnglish() = walk("small_en")
     @Test @Config(qualifiers = "ko-w411dp-h914dp-420dpi", fontScale = 2f) fun largeText() = walk("large_text")

@@ -6,10 +6,11 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,11 +47,12 @@ fun BoxScope.DuskScreen(vm: GameViewModel) {
     Foot(onBack = vm::backToDay, most = 0.82f) {
         Text(stringResource(R.string.dusk_before, run.night), color = Night.Bone, style = MaterialTheme.typography.titleLarge)
         Note(stringResource(R.string.foes_left, omen.size) + "  ·  " + stringResource(heavy(omen)), Modifier.padding(top = 4.dp, bottom = 12.dp), Night.Bone)
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
-            for ((kind, all) in omen.groupBy { it.kind }.toSortedMap()) Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        // On the last night there are six kinds: they share the width, so that the Herald at the end is not pushed out.
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+            for ((kind, all) in omen.groupBy { it.kind }.toSortedMap()) Column(Modifier.weight(1f, fill = false), horizontalAlignment = Alignment.CenterHorizontally) {
                 val name = stringResource(kind.title)
-                Image(painterResource(kind.image), name, Modifier.size(58.dp))
-                if (bell) Text("${all.size}", color = Night.Bone, style = MaterialTheme.typography.titleMedium)
+                Image(painterResource(kind.image), name, Modifier.widthIn(max = 58.dp).fillMaxWidth().aspectRatio(1f))
+                if (bell) Text("${all.size}", color = Night.Bone, style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false)
             }
         }
         if (bell) Row(Modifier.fillMaxWidth().padding(top = 6.dp), Arrangement.spacedBy(20.dp)) { for (l in PlayLane.entries) Note(stringResource(R.string.lane_count, stringResource(l.title), omen.count { it.lane == l })) }

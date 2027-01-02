@@ -33,15 +33,18 @@ see() { find "$@" > /dev/null || fail "'$1' 이(가) 나오지 않는다"; }
 tap() { local at; at=$(find "$@") || fail "누를 '$1' 이(가) 없다"; adbt 30 shell input tap $at; }
 
 adbt 120 wait-for-device || fail "에뮬레이터가 없다"
+# root 로 바꾸면 이어져 있던 adb 가 모두 끊긴다. 기록은 그다음에 받기 시작한다.
+adbt 60 root; sleep 3; adbt 60 wait-for-device
 timeout 1100 adb logcat -v threadtime > device/logcat.txt 2>&1 &
 trap 'kill %1 2> /dev/null' EXIT
 adbt 30 shell settings put secure immersive_mode_confirmations confirmed
-adbt 60 root; sleep 3; adbt 60 wait-for-device
 
 echo "지난 버전"
 adbt 300 install -r old/app-release.apk || fail "지난 버전 설치"
 adbt 90 shell am start -W -n "$PKG/.MainActivity" || fail "지난 버전 켜기"
-sleep 12; shot 0-old; adbt 30 shell am force-stop "$PKG"
+sleep 12; shot 0-old
+grep -aqE "Process: $PKG" device/logcat.txt && { echo "::warning::지난 버전은 이 안드로이드에서 죽는다"; grep -aE -A 25 "FATAL EXCEPTION" device/logcat.txt | head -n 40; }
+adbt 30 shell am force-stop "$PKG"
 DATA=/data/data/$PKG; own=$(adbt 30 shell stat -c %u:%g "$DATA" | tr -d '\r')
 adbt 30 shell "ls $DATA/databases" | tr -d '\r' | tr '\n' ' '; echo
 adbt 30 shell "rm -f $DATA/databases/nightseed_bastion_db*; mkdir -p $DATA/databases $DATA/shared_prefs"
@@ -49,6 +52,7 @@ adbt 60 push "$SAVES/day.db" "$DATA/databases/nightseed_bastion_db" && adbt 60 p
 adbt 30 shell "chown -R $own $DATA/databases $DATA/shared_prefs; restorecon -R $DATA"
 
 echo "새 버전을 덮어 설치"
+old=$(wc -l < device/logcat.txt); since() { tail -n "+$((old + 1))" device/logcat.txt; } # 여기부터가 새 버전의 기록이다
 adbt 300 install -r "$NEW" || fail "덮어 설치"
 adbt 120 shell am start -W -n "$PKG/.MainActivity" || fail "켜기"
 night=$(sed -n '/^\[day\]/,/^$/s/^night=//p' "$SAVES/facts.txt" | tr -d '\r'); shards=$(sed -n '/^\[day\]/,/^$/s/^shards=//p' "$SAVES/facts.txt" | tr -d '\r')
@@ -67,7 +71,9 @@ adbt 30 shell input keyevent HOME; sleep 4; [ "$(pid)" = "$first" ] || fail "나
 adbt 90 shell am start -W -n "$PKG/.MainActivity" > /dev/null; see "Paused"; sleep 3; shot 7-returned; alive "돌아오기"
 adbt 30 shell input keyevent BACK; see "Pause"; sleep 3; shot 8-resumed; alive "이어서"
 
-grep -aqE " E Bastion *:" device/logcat.txt && fail "성벽을 그리지 못했다"
-grep -aE "FATAL EXCEPTION|ANR in $PKG" device/logcat.txt > /dev/null && grep -aqE "Process: $PKG|ANR in $PKG" device/logcat.txt && fail "기록에 오류가 있다"
-grep -aE " Bastion *:" device/logcat.txt | tail -n 5
+sleep 2; since | grep -aq "$PKG" || fail "새 버전의 기록이 없다"
+since | grep -aE " (Bastion|Saves|Extras) *:" | tail -n 12
+since | grep -aqE " E Bastion *:" && fail "성벽을 그리지 못했다"
+since | grep -aqE " W Saves *:" && fail "저장을 읽다 버린 것이 있다"
+since | grep -aqE "Process: $PKG|ANR in $PKG|>>> $PKG <<<" && fail "기록에 오류가 있다"
 echo "통과"
