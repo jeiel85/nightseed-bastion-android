@@ -161,8 +161,8 @@ Acceptance criteria:
 - P2-023: Run the balance bot on moon tiers above 0 — Done 2026-12-27 (two runs each, no upgrades: tiers 1, 3 and 6 are won, tier 10 falls on night 6 or 7; no tuning needed)
 - P2-025: Rewarded extras (retry a lost night once per run, double Seed Ash, redraw dawn rewards) and the one-time `remove_ads` purchase — Done 2026-12-27 in code with Google's sample ad ids
 - P2-026: Before a release with ads: real AdMob ids, EU consent message, Play declarations, the `remove_ads` product and a licence-tester purchase (`docs/MONETIZATION.md`) — Open
-- P2-024: Replace store screenshots, feature graphic and the landing page images, which still show the old graphics — Done 2027-01-02 in the repository for v2.0.0; the Play Console still shows the v1.1 ones until v2.0.0 is uploaded
+- P2-024: Replace store screenshots, feature graphic and the landing page images, which still show the old graphics — Done 2027-01-02 for v2.0.0, in the repository and in the Play Console
 - P2-027: Play v2.0.0 on real devices: feel of the cut, frame rate and heat over a whole run, volume and haptics, difficulty for a person — Open. So far only tests, pictures drawn on a PC and the CI emulators
-- P2-028: Put the v2.0.0 texts and pictures (`docs/PLAY_STORE_SUBMISSION.md`) into the Play Console together with the upload — Open
+- P2-028: Put the v2.0.0 texts and pictures (`docs/PLAY_STORE_SUBMISSION.md`) into the Play Console together with the upload — Done 2027-01-02 (submitted for review with v2.0.0)
 - P2-029: Code shrinking (R8) is off. Turning it on needs keep rules for the saved classes, which Moshi reads by name; `SavesTest` runs on unshrunk code and would not notice, the CI emulator check would — Open
 - P2-030: Real AdMob ids, EU consent message and a licence-tester purchase are still missing (P2-026) — Open
