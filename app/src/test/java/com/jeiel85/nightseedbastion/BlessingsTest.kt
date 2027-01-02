@@ -3,7 +3,6 @@ package com.jeiel85.nightseedbastion
 import com.jeiel85.nightseedbastion.game.Blessing
 import com.jeiel85.nightseedbastion.game.Blessings
 import com.jeiel85.nightseedbastion.game.comboMultiplier
-import com.jeiel85.nightseedbastion.game.distanceToPath
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -43,16 +42,14 @@ class BlessingsTest {
     }
 
     @Test
-    fun `a path hits what lies on it and stops at its ends`() {
-        assertEquals(0f, distanceToPath(50f, 0f, 0f, 0f, 100f, 0f), 0.01f)
-        assertEquals(30f, distanceToPath(50f, 30f, 0f, 0f, 100f, 0f), 0.01f)
-        assertEquals(40f, distanceToPath(140f, 0f, 0f, 0f, 100f, 0f), 0.01f)
-        assertEquals(5f, distanceToPath(3f, 4f, 0f, 0f, 0f, 0f), 0.01f)
+    fun `what 1_1_1 could hold keeps its id and its place`() {
+        val old = listOf("edge", "charge", "swift", "burst", "frost", "twin", "leech", "chain", "rapid", "thorns", "harvest", "mending", "comet", "eclipse")
+        assertEquals(old, Blessing.entries.take(old.size).map { it.id })
     }
 
     @Test
-    fun `combo damage tops out at double`() {
+    fun `combo damage tops out at half again`() {
         assertEquals(1f, comboMultiplier(0), 0f)
-        assertEquals(2f, comboMultiplier(500), 0f)
+        assertEquals(1.5f, comboMultiplier(500), 0f)
     }
 }

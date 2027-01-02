@@ -1,0 +1,22 @@
+<ko-KR>
+게임을 처음부터 새로 만들었습니다.
+
+- 적이 성벽을 타고 올라옵니다. 벽을 그으면 베인 적이 떨어지면서 아래에 매달린 적까지 쓸어 갑니다.
+- 연격이 이어지면 달이 가려지고, 다 가려지면 월식이 벽 전체를 벱니다.
+- 낮에는 벽의 아홉 자리에 짓습니다. 화로의 빛 안에 있는 적은 더 크게 베입니다.
+- 일곱째 밤의 전령은 두 팔을 잇달아 베어야 떨어집니다.
+- 화면과 소리, 아이콘이 모두 새것입니다.
+
+하던 판과 기록, 제련소 강화, 광고 제거 구매는 그대로 이어집니다.
+</ko-KR>
+<en-US>
+The game has been made anew.
+
+- Foes climb the castle wall. Draw a line across it, and whoever is cut falls and takes down the ones hanging below.
+- A long streak darkens the moon. A full eclipse strikes the whole wall.
+- By day you build in nine places on the wall. Foes in the light of a brazier are cut deeper.
+- The Herald of the seventh night falls only when both arms are cut in quick succession.
+- New graphics, sounds and icon.
+
+Your run, records, Forge upgrades and purchase carry over.
+</en-US>

@@ -1,8 +1,5 @@
 package com.jeiel85.nightseedbastion.data
 
-import androidx.room.Entity
-import androidx.room.PrimaryKey
-
 enum class PlayLane(val displayName: String) {
     LEFT("Left Lane"),
     CENTER("Center Lane"),
@@ -76,28 +73,6 @@ enum class EnemyType(
     }
 }
 
-data class EnemyInstance(
-    val id: String,
-    val type: EnemyType,
-    var lane: PlayLane,
-    var progress: Float = 0f, // 0f to 100f (100f means reaching core)
-    var maxHp: Int = type.maxHp,
-    var currentHp: Int = type.maxHp,
-    var speed: Float = type.baseSpeed,
-    var chargeTicks: Int = 0, // Used for attack speed
-    var isSlowed: Boolean = false,
-    var slowedTimer: Int = 0,
-    var isStunned: Boolean = false,
-    var stunnedTimer: Int = 0,
-    var specialAbilityCooldown: Int = 50, // Hex Archer or Herald special cooldown
-    val isChampion: Boolean = false, // Bigger, tougher, strikes the ground, always pays a blessing
-    var strikeTicks: Int = 0,
-    val tier: Int = 0,
-    var slainBySlash: Boolean = false
-) {
-    val damage: Int get() = (type.baseDamage + tier / 3) * if (isChampion) 2 else 1
-}
-
 data class DuskBargain(
     val id: String,
     val title: String,
@@ -113,53 +88,3 @@ data class DawnRewardOption(
     val costText: String = "Free"
 )
 
-// Active Projectile during Battle
-data class CombatProjectile(
-    val id: String,
-    val sourceLane: PlayLane,
-    var currentX: Float,
-    var currentY: Float,
-    val targetEnemyId: String,
-    val damage: Int,
-    val speed: Float = 15f
-)
-
-// Damage popups to animate over Canvas
-data class FloatingText(
-    val text: String,
-    var x: Float,
-    var y: Float,
-    val colorHex: Long,
-    var ticksRemaining: Int = 30 // lasts for 30 ticks (~1 second)
-)
-
-@Entity(tableName = "account_state")
-data class AccountStateEntity(
-    @PrimaryKey val id: Int = 1,
-    val seedAsh: Int = 0,
-    val accountExp: Int = 0,
-    val unlockedUpgradesJson: String = "[]", // Stores comma-separated upgrades bought
-    val totalRunsCleared: Int = 0,
-    val totalLosses: Int = 0
-)
-
-@Entity(tableName = "active_run")
-data class ActiveRunEntity(
-    @PrimaryKey val id: Int = 1,
-    val isRunActive: Boolean = false,
-    val currentNight: Int = 1,
-    val coreMhp: Int = 100,
-    val coreHp: Int = 100,
-    val moonshards: Int = 60,
-    val ember: Int = 20,
-    val hope: Int = 50,
-    val heroAtkBonus: Float = 1.0f,
-    val towerRangeBonus: Float = 0f,
-    val placedBuildingsJson: String = "", // Map of Lane+SlotPosition -> BuildingInstance data
-    val activeBargainsJson: String = "[]", // List of IDs of bargains accepted
-    // Holds the run's phase state as a JSON object (RunPhaseSaveModel: dusk rolled /
-    // bargain taken / dawn reward pending). Saves written before v1.0.9 contain "[]",
-    // which reads back as "no phase state". Reusing this column keeps the Room schema
-    // at version 1, so no migration is involved.
-    val runLogJson: String = "[]"
-)

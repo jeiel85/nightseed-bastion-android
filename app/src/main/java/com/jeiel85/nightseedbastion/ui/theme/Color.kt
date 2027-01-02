@@ -2,18 +2,13 @@ package com.jeiel85.nightseedbastion.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-/** Colours sampled from the painted art so panels and pictures belong together. */
+/** The colours of the wall at night: ink, bone, moonlight, fire, and garnet for the seeds alone. */
 object Night {
-    val Ink = Color(0xFF0A0C15)
-    val Panel = Color(0xFF141827)
-    val PanelHigh = Color(0xFF20263B)
-    val Edge = Color(0xFF9C7F50)
-    val Moon = Color(0xFFF4DC97)
-    val Text = Color(0xFFF1EBDD)
-    val Mute = Color(0xFFB5B1C0)
-    val Ember = Color(0xFFFFA04A)
-    val Moonlight = Color(0xFF93DCF4)
-    val Blood = Color(0xFFF0565B)
-    val Violet = Color(0xFFB98CF5)
-    val Leaf = Color(0xFF8FD9A0)
+    val Ink = Color(0xFF070A11)
+    val Bone = Color(0xFFEDE6D4)
+    val Mute = Color(0xFFAAB1C0)
+    val Line = Color(0x26EDE6D4)
+    val Moon = Color(0xFFA9D3F2)
+    val Ember = Color(0xFFF2A24B)
+    val Garnet = Color(0xFFEE4A5E)
 }

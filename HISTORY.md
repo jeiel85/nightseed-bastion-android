@@ -1,5 +1,23 @@
 # HISTORY.md
 
+## 2027-01-02 (2.0.0 재제작)
+
+- 작업: 게임을 3D 성벽 디펜스로 처음부터 새로 만듦. 버전은 2.0.0 (vc15)으로 올렸고, 태그·Play 업로드는 하지 않음
+- 순서: 규칙과 봇으로 재미부터 재고(`docs/BALANCE.md`) → 밤 전투 한 장면을 대표 화면으로 만들고 → 나머지 화면, 소리, 아이콘, 스토어 그림을 맞춤
+- 변경 파일:
+  - `siege/`(신규): 밤의 규칙. `game/Run.kt`, `game/Saves.kt`(신규): 판의 흐름과 저장. `GameViewModel.kt`는 이 둘을 잇는 일만 함
+  - `world/`, `view/`(신규): OpenGL ES 3.0 장면과 기기 화면. `tools/world`(Blender로 몸과 벽 굽기), `tools/desk`(PC에서 그리기)
+  - `ui/`: 화면 전부 다시 작성. `ui/battle`, `GameArt.kt`, 옛 그림 `nb_*.webp` 삭제. `tools/audio/bastion_audio.py`로 소리를 새로 합성
+  - 시험: `SiegeTest`, `BalanceTest`, `RunTest`, `GameFlowTest`, `SavesTest`(1.1.1의 실제 저장 코드로 만든 파일), `ScreensTest`. 옛 화면과 옛 전투를 시험하던 파일은 그 코드와 함께 지움
+  - `.github/workflows/ci.yml`, `scripts/ci/`: 릴리스 빌드를 가상 기기에서 1.1.1 위에 덮어 설치해 켜 보는 점검
+  - 쓰지 않던 라이브러리(retrofit, okhttp, converter-moshi, firebase-bom, secrets 플러그인, material-icons)와 `.env.example`, 추적되던 `.build-outputs/app-debug.apk` 삭제
+  - 소개 페이지, README, 스토어 글과 그림, `AGENTS.md`를 지금 앱에 맞춤
+- 검증: 아래는 실제로 돌린 것만 적음
+  - 로컬: 단위 시험 전체, `assembleDebug`, `assembleRelease`, PC에서 그린 장면과 화면을 눈으로 확인
+  - CI: PR의 기록을 봄
+  - 생략한 검증: 실기기(사용자 지시로 쓰지 않음) — 손맛, 프레임 속도, 발열, 진동, 귀로 듣는 소리, 실제 구매와 광고
+- 후속 작업: `docs/13_BACKLOG.md` P2-027~P2-030
+
 ## 2026-12-27 (v1.1.1 릴리스)
 
 - 작업: v1.1.0 출시 작업이 밸런스 봇 시험에서 멈춘 원인을 고치고 v1.1.1 (vc14)로 다시 냄. v1.1.0은 Play에 올라가지 않음

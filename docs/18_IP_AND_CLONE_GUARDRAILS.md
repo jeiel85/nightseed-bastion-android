@@ -30,7 +30,7 @@ Nightseed Bastion must emphasize:
 - Nightseed lore and corruption mechanics.
 - Dusk Omen and Dusk Bargain as named original systems.
 - Portrait mobile-first UX.
-- Pixel-art dark fantasy rather than low-poly miniature aesthetics.
+- One castle wall seen head on, in cold moonlight and brazier light, as a full-size place of stone. Not a low-poly miniature, not a board seen from above.
 - Run-based fortress evolution and meta progression.
 
 ## Asset Safety

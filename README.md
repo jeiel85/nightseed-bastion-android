@@ -1,278 +1,91 @@
-# Nightseed Bastion · 나이트시드 바스티온
+# 나이트시드 배스천 · Nightseed Bastion
 
-<p align="center">
-  <img src="key-visual/Nightseed%20Bastion.png" alt="Nightseed Bastion Key Visual" width="640" />
-</p>
+![붉은 달 아래 성벽을 오르는 전령을 베는 장면](docs/assets/img/key-wide.jpg)
 
-<p align="center">
-  <a href="https://jeiel85.github.io/nightseed-bastion-android/">🌐 Landing Site</a> ·
-  <a href="https://play.google.com/store/apps/details?id=com.jeiel85.nightseedbastion">▶️ Play Store</a> ·
-  <a href="docs/00_START_HERE.md">🚀 Start Here</a> ·
-  <a href="docs/02_GAME_DESIGN_DOCUMENT.md">📘 Game Design Doc</a> ·
-  <a href="docs/privacy.html">🔒 Privacy</a> ·
-  <a href="CHANGELOG.md">📝 Changelog</a>
-</p>
+밤마다 벽을 타고 오르는 적을 그어 떨어뜨리는 성벽 디펜스입니다. 낮에 벽에 짓고, 황혼에 계약하고, 일곱 밤을 버팁니다.
 
-<p align="center">
-  <a href="https://play.google.com/store/apps/details?id=com.jeiel85.nightseedbastion">
-    <img src="https://img.shields.io/badge/Google%20Play-Closed%20Testing-3DDC84?logo=google-play&logoColor=white" alt="Google Play status" />
-  </a>
-  <img src="https://img.shields.io/badge/build-Kotlin%20%2B%20Compose-7F52FF?logo=kotlin&logoColor=white" />
-  <img src="https://img.shields.io/badge/design-Godot%204.x-478CBF?logo=godot-engine&logoColor=white" />
-  <img src="https://img.shields.io/badge/platform-Android%20first-3DDC84?logo=android&logoColor=white" />
-  <img src="https://img.shields.io/badge/orientation-Portrait%209%3A16-7C3AED" />
-  <img src="https://img.shields.io/badge/locale-ko%20%2F%20en-orange" />
-  <img src="https://img.shields.io/badge/monetization-free%20%C2%B7%20no%20ads-success" />
-</p>
+*They climb your wall every night. Slash them off it. Build by day, bargain at dusk, hold for seven nights.*
 
-<p align="center">
-  <a href="docs/screenshots/phone-01.png"><img src="docs/screenshots/phone-01.png" width="160" alt="Main menu" /></a>
-  <a href="docs/screenshots/phone-02.png"><img src="docs/screenshots/phone-02.png" width="160" alt="Night battle" /></a>
-  <a href="docs/screenshots/phone-03.png"><img src="docs/screenshots/phone-03.png" width="160" alt="Building defenses by day" /></a>
-  <a href="docs/screenshots/phone-04.png"><img src="docs/screenshots/phone-04.png" width="160" alt="Choosing a blessing" /></a>
-  <a href="docs/screenshots/phone-05.png"><img src="docs/screenshots/phone-05.png" width="160" alt="Upgrading a tower" /></a>
-  <a href="docs/screenshots/phone-06.png"><img src="docs/screenshots/phone-06.png" width="160" alt="Codex" /></a>
-</p>
-<p align="center"><sub>Main menu · Day build · Deploy menu · Dusk bargain · Night combat</sub></p>
+[소개 페이지](https://jeiel85.github.io/nightseed-bastion-android/) · [Google Play](https://play.google.com/store/apps/details?id=com.jeiel85.nightseedbastion)(비공개 테스트 중) · [개인정보처리방침](docs/privacy.html) · [바뀐 점](CHANGELOG.md)
 
----
+| 밤 | 전령 | 낮 | 축복 | 황혼 |
+| --- | --- | --- | --- | --- |
+| <img src="docs/store-assets/screenshots/ko/phone-01.jpg" width="150" alt="적을 베는 밤"> | <img src="docs/store-assets/screenshots/ko/phone-02.jpg" width="150" alt="벽을 오르는 전령"> | <img src="docs/store-assets/screenshots/ko/phone-03.jpg" width="150" alt="낮에 짓는 화면"> | <img src="docs/store-assets/screenshots/ko/phone-04.jpg" width="150" alt="축복을 고르는 화면"> | <img src="docs/store-assets/screenshots/ko/phone-05.jpg" width="150" alt="황혼의 계약"> |
 
-> ### 📌 현재 상태 / Current status (2026-12)
-> 이 저장소의 **실제 제품 구현은 Android 네이티브 앱**입니다 — Kotlin + Jetpack Compose, 소스는 [`app/`](app/), 빌드는 Gradle. 현재 버전은 **v1.1.1 (vc14)** 이고, Play Console 비공개 테스트(alpha) 트랙으로 배포합니다.
->
-> 함께 보존된 **Godot 4.x 프로젝트**([`project.godot`](project.godot), [`scenes/`](scenes), [`scripts/*.gd`](scripts))와 설계 문서([`docs/00_START_HERE.md`](docs/00_START_HERE.md) ~ `docs/20_*`)는 **초기 프리프로덕션 계획 자료**입니다. 과거엔 Godot 구현으로 계획했으나 **현재 빌드·출시는 Android 네이티브 기준**이며, 설계 의도를 남겨두기 위해 함께 둡니다.
->
-> *This repo's shipping product is now the **Android-native app** (Kotlin + Jetpack Compose under [`app/`](app/)). The Godot 4.x project and design docs are kept as historical preproduction planning.*
+## 어떤 게임인가
 
-## 한눈에 보기 / At a Glance
+- **밤**: 벽을 그으면 그 길의 적이 베입니다. 베인 적은 그은 쪽으로 떨어지면서 아래에 매달린 적을 쓸어 갑니다. 높이 오른 적일수록 많이 쓸어 가므로, 일찍 벨지 끌어들였다가 한꺼번에 떨어뜨릴지가 승부입니다. 연격이 이어지면 달이 가려지고, 다 가려지면 월식이 벽 전체를 벱니다.
+- **낮**: 아홉 자리에 여섯 가지를 짓습니다. 화로의 빛 안에서는 더 크게 베이고, 가시 장벽은 적을 한곳에 모으고, 감시탑은 스스로 쏩니다.
+- **황혼**: 오늘 밤 어떤 적이 어느 길로 얼마나 오는지 보고, 판이 끝날 때까지 이어지는 계약을 맺을지 정합니다.
+- **새벽**: 보상을 하나 고릅니다. 일곱째 밤의 나이트시드 전령을 떨어뜨리면 이기고, 이길 때마다 다음 월상(0~10)이 열립니다.
 
-**Nightseed Bastion**(나이트시드 바스티온)은 세로 모바일 화면에 최적화된 **요새 생존 전략 액션** 게임입니다. 플레이어는 저주받은 달빛 성채의 마지막 지배자로서 *낮 → 황혼 → 밤 → 새벽*을 반복하며, 성채 한가운데 박힌 **나이트시드(Nightseed)** 를 정화할 때까지 버텨내야 합니다.
+짓기만 해서는 이기지 못하고, 베기만 해서는 거의 이기지 못합니다. 봇으로 잰 결과는 [docs/BALANCE.md](docs/BALANCE.md)에 있습니다.
 
-> **Build a cursed moonlit bastion by day. Read the enemy omen at dusk.  
-> Defend the walls at night. Survive enough nights to cleanse the Nightseed at the heart of the fortress.**
+광고는 추가 보상을 직접 고를 때만 나오고, 한 번 구매해 없앨 수 있습니다([docs/MONETIZATION.md](docs/MONETIZATION.md)).
 
-| 항목 | 값 |
-| --- | --- |
-| 프로젝트 코드 | `NSB` |
-| 패키지 ID | `com.jeiel85.nightseedbastion` |
-| 엔진 | **Android 네이티브 (Kotlin + Jetpack Compose)** · 설계 프로토타입은 Godot 4.x |
-| 1차 플랫폼 | Android (세로 9:16) |
-| 2차 플랫폼 | iOS (안드로이드 파이프라인 안정화 후) |
-| 1차 언어 | 한국어 |
-| 2차 언어 | English |
-| 현재 단계 | Android 네이티브 구현 진행 중 · Play Console 비공개 테스트(alpha) · v1.1.1 (vc14) |
+## 구조
 
----
-
-## ✨ 핵심 차별화 / Pillars
-
-1. **세로 한 손 전략 (Vertical One-Thumb Strategy)** — PC RTS를 그대로 옮긴 UI 대신, 엄지 하나로 끝낼 수 있도록 처음부터 9:16 모바일 레이아웃으로 설계되었습니다.
-2. **황혼 오멘 (Dusk Omen)** — 전투 시작 전, 어느 레인에 어떤 적이 올지 미리 읽고 대비할 수 있는 정보 단계가 있습니다.
-3. **황혼 거래 (Dusk Bargain)** — 더 강한 보상을 위해 저주받은 거래를 받아들이는 위험-보상 선택지가 매 밤마다 등장합니다.
-4. **영웅 × 요새 하이브리드** — 영웅은 직접 조작하고, 타워·벽·함정은 자동으로 작동합니다. 직접 영향력과 시스템 방어가 동시에.
-5. **런 기반 성채 진화** — 한 판마다 임시 성채가 만들어지고, 메타 진척으로 영구 해금이 풀립니다. *no gacha, no pay-to-win*.
-
-### 세션 길이 / Target Session Lengths
-
-| 모드 | 목표 시간 |
-| --- | ---: |
-| 한 번의 밤 | 90–150초 |
-| 풀 런 (승리) | 12–18분 |
-| 실패한 런 | 4–12분 |
-
----
-
-## 🌗 코어 루프 / Core Loop
+안드로이드 네이티브 앱입니다. Kotlin과 Jetpack Compose로 만들고, 3D 장면은 OpenGL ES 3.0으로 직접 그립니다(게임 엔진을 쓰지 않음). 안드로이드 7.0(API 24) 이상에서 돌아갑니다.
 
 ```text
-        ┌────────────────────────────────────────────────┐
-        │                                                │
-        ▼                                                │
- ┌──────────┐   ┌──────────┐   ┌────────────┐   ┌──────────────┐
- │ 새벽 보상 │ → │ 낮 건설  │ → │ 황혼 오멘  │ → │ 황혼 거래    │
- │  Dawn    │   │  Day     │   │  Dusk Omen │   │  Dusk Bargain│
- └──────────┘   └──────────┘   └────────────┘   └──────┬───────┘
-        ▲                                                 │
-        │                                                 ▼
-        │                                          ┌──────────┐
-        │                                          │ 밤 전투  │
-        │                                          │  Night   │
-        │                                          └────┬─────┘
-        │                                               │
-        │   ┌─────────────┐    승리/패배 판정             │
-        └───┤ 밤 결산     │◀──────────────────────────────┘
-            │ Resolution  │
-            └─────────────┘
+app/src/main/java/com/jeiel85/nightseedbastion/
+├── siege/    밤의 규칙. 안드로이드를 모르는 순수 Kotlin, 1초 60번, 같은 씨앗이면 같은 밤
+├── game/     판의 흐름(낮→황혼→밤→새벽), 축복, 저장
+├── data/     건물·적·계약의 수치, Room 표
+├── world/    장면. 몸, 벽, 빛, 안개, 카메라. Gl 인터페이스에만 그린다
+├── view/     장면을 기기의 GL 화면에 올리고, 기기 속도에 맞춰 세밀함을 고른다
+├── ui/       장면 위에 얹는 Compose 화면, 소리, 문구
+└── shop/     보상형 광고와 광고 제거 구매
 ```
 
-자세한 상태 머신은 [docs/03_CORE_LOOP_AND_STATE_MACHINE.md](docs/03_CORE_LOOP_AND_STATE_MACHINE.md)를 참고하세요.
+규칙(`siege`·`game`·`data`)은 그리는 쪽(`world`·`view`·`ui`)을 모릅니다. `siege`는 일어난 일(`Happening`)을 남기고, 그리는 쪽이 그것을 읽어 장면과 소리로 옮깁니다. 그래서 밤 하나를 화면 없이 봇으로 돌리거나, 기기 없이 PC에서 그려 볼 수 있습니다.
 
----
-
-## 🏰 첫 수직 슬라이스 콘텐츠 / Vertical Slice Content
-
-첫 플레이 가능 빌드는 단순 MVP가 아니라 **프로덕션 품질의 수직 슬라이스**입니다.
-
-| 카테고리 | 콘텐츠 |
+| 도구 | 하는 일 |
 | --- | --- |
-| 맵 | `moonwell_bastion` — 3 레인 / 7박 / 보스 밤 1회 |
-| 영웅 | Vagrant Warden (방랑 파수꾼) — 근접 / 마크 / 라스트 랜턴 패시브 |
-| 건물 6종 | Bastion Core · Moonwell · Watchtower · Ember Brazier · Thorn Wall · Grave Snare |
-| 적 5종 + 보스 | Huskling · Bone Runner · Lantern Eater · Grave Brute · Hex Archer · **Nightseed Herald** (보스) |
-| 자원 | Moonshards · Ember · Seed Ash (메타) · Hope |
-| 결과물 | 안드로이드 디버그 APK · 내부 테스트용 AAB |
+| `tools/world/` | Blender로 몸·건물·벽을 깎고 빛을 구워 `app/src/main/assets/world`에 넣는다 |
+| `tools/desk/desk.sh` | 앱의 장면 코드를 PC의 그래픽 칩으로 그린다. 봇 표(`bots`)와 아이콘도 여기서 만든다 |
+| `tools/desk/store.sh` | 스토어와 소개 페이지의 그림을 모두 다시 만든다 |
+| `tools/audio/bastion_audio.py` | 효과음과 음악을 계산으로 만든다. 가져온 음원은 없다 |
+| `tools/saves/` | 1.1.1의 저장 코드로 시험용 저장 파일을 만든다 |
 
-상세 정의는 [`data/*.json`](data) 및 [docs/02_GAME_DESIGN_DOCUMENT.md](docs/02_GAME_DESIGN_DOCUMENT.md), [docs/05_LEVEL_AND_CONTENT_DESIGN.md](docs/05_LEVEL_AND_CONTENT_DESIGN.md)에서 관리됩니다.
+`project.godot`, `scenes/`, `scripts/*/`, `data/*.json`, `docs/00`~`docs/19`는 처음에 Godot로 만들려던 때의 계획입니다. 지금 앱은 이것을 쓰지 않습니다.
 
----
+## 빌드
 
-## 🗺️ 폴더 구조 / Repository Map
-
-```text
-nightseed-bastion-android/
-│
-│  ── 실제 제품 / Shipping product (Android 네이티브) ──
-├── app/                 Kotlin + Jetpack Compose — 모든 게임플레이 코드
-│                        (data/ · game/GameViewModel + Blessings · ui/screens · ui/battle)
-├── build.gradle.kts · settings.gradle.kts · gradle/   Gradle 빌드
-├── scripts/             export-play-store-release.ps1 (AAB 내보내기·검증)
-├── store_assets/        Play Store 아이콘 · 피처 그래픽
-├── art/                 런처 아이콘 원본 (icon-1024.png · icon-512.png)
-│
-│  ── 초기 프리프로덕션 계획 자료 / Historical preproduction (빌드 제외) ──
-├── assets/              아트, 오디오, 폰트, 콘셉트 레퍼런스
-│   ├── art/             buildings · characters · enemies · ui
-│   ├── audio/           bgm · sfx
-│   └── concept/         AI/수작업 콘셉트 이미지
-├── data/                JSON 게임 데이터 (밸런스의 단일 출처)
-│   ├── bargains.json    황혼 거래 카드
-│   ├── buildings.json   건물 정의
-│   ├── enemies.json     적 정의
-│   ├── heroes.json      영웅 정의
-│   ├── maps.json        맵 / 레인 / 건설 슬롯
-│   ├── rewards.json     새벽 보상 풀
-│   └── waves.json       밤별 웨이브 스폰 스크립트
-├── docs/                설계 / 기술 / 출시 / QA 문서
-├── key-visual/          외부 공개용 키 비주얼
-├── localization/        strings_ko.csv · strings_en.csv
-├── play_store/          스토어 카피, 릴리즈 노트
-├── scenes/              Godot 씬 타깃 (boot / game / menu / ui)
-├── scripts/             GDScript 구현 타깃 (autoload / core / game / ui)
-├── tests/               수동 / 자동 테스트
-├── tools/               JSON 검증 등 콘텐츠 툴링
-├── project.godot        Godot 4.x 프로젝트 파일
-├── AGENTS.md            AI 코딩 에이전트 작업 규칙
-├── CHANGELOG.md         공개용 변경 요약
-├── HISTORY.md           내부 작업 이력
-└── MANIFEST.txt         설계 패키지 파일 목록
-```
-
----
-
-## 🧱 기술 골격 / Tech Foundation
-
-- **Stack:** Android 네이티브 · Kotlin · Jetpack Compose (Material 3)
-- **Architecture:** `GameViewModel` 단일 상태 머신(StateFlow) + Compose 화면 + Room 영속화
-- **Rendering:** 전투 화면은 Compose `Canvas` 한 장에 그림 — 채색 스프라이트(WebP)에 빛·그림자·파편을 코드로 더함 ([Field.kt](app/src/main/java/com/jeiel85/nightseedbastion/ui/battle/Field.kt))
-- **Audio:** 효과음 21종과 낮·밤 음악, 외부 음원 없이 직접 합성한 OGG ([GameAudio.kt](app/src/main/java/com/jeiel85/nightseedbastion/ui/GameAudio.kt))
-- **Save:** Room DB(`account_state`, `active_run`) + Moshi JSON 직렬화
-- **Performance:** 고빈도 상태를 draw 단계로 deferred read 하여 프레임당 recomposition 회피
-
-> 참고: 아래 `docs/09_TECHNICAL_ARCHITECTURE.md` 등 설계 문서는 Godot 시절 기준이라 현재 Android 구현과 다를 수 있습니다.
-
----
-
-## 🚀 시작하기 / Getting Started
-
-### 1. 필수 도구
-
-- [Android Studio](https://developer.android.com/studio) (최신) + Android SDK
-- JDK 17 이상 (시험은 JDK 21 — Robolectric SDK 36)
-
-### 2. 빌드 & 실행
+JDK 21과 안드로이드 SDK가 필요합니다.
 
 ```bash
-git clone https://github.com/jeiel85/nightseed-bastion-android.git
-cd nightseed-bastion-android
-./gradlew :app:installDebug      # 연결된 기기/에뮬에 설치
-# 또는 Android Studio에서 app 모듈 실행
+base64 -d debug.keystore.base64 > debug.keystore   # 처음 한 번. 누구나 쓰는 디버그 키
+./gradlew :app:installDebug                        # 연결된 기기에 설치
+./gradlew :app:testDebugUnitTest                   # 규칙·저장·화면 시험과 봇
 ```
 
-### 3. 릴리스 번들 & 스토어 내보내기
+화면을 그림으로 보려면 `-Proborazzi.test.record=true`를 붙입니다. `app/build/outputs/roborazzi/`에 남습니다.
 
-```powershell
-./gradlew clean :app:bundleRelease                 # 서명된 AAB 생성
-./scripts/export-play-store-release.ps1            # 노트 500자 검증 + Build\로 복사
-```
+PR마다 CI가 시험을 돌리고, 릴리스 빌드를 안드로이드 8·13·16 가상 기기에서 1.1.1 위에 덮어 설치해 저장된 판을 이어 한 밤을 시작해 봅니다([.github/workflows/ci.yml](.github/workflows/ci.yml)).
 
-> 릴리스 서명은 환경 변수 `NSB_UPLOAD_STORE_FILE`·`NSB_UPLOAD_STORE_PASSWORD`·`NSB_UPLOAD_KEY_ALIAS`·`NSB_UPLOAD_KEY_PASSWORD`(CI용)가 있으면 그것을, 없으면 루트의 `keystore.properties`(커밋 제외)를 씁니다. 둘 다 없으면 디버그 키로 폴백합니다.
+### 릴리스
 
-#### Play 업로드는 CI로 (`.github/workflows/play-release.yml`)
+서명은 환경 변수 `NSB_UPLOAD_STORE_FILE`·`NSB_UPLOAD_STORE_PASSWORD`·`NSB_UPLOAD_KEY_ALIAS`·`NSB_UPLOAD_KEY_PASSWORD`가 있으면 그것을, 없으면 루트의 `keystore.properties`(커밋하지 않음)를 씁니다. 둘 다 없으면 디버그 키로 서명합니다.
 
-새 버전은 **태그 `v<x.y.z>`를 push하면** GitHub Actions가 시험(`:app:testDebugUnitTest`) → AAB 빌드 → 업로드 키 인증서 SHA-256 확인 → Play **비공개 테스트(alpha)** 트랙 업로드 → 트랙 상태 조회까지 합니다. 지금 이 앱이 쓰는 Play 트랙은 alpha 하나뿐이라 그 트랙에만 올리고, 프로덕션에는 올리지 않습니다.
+새 버전은 태그 `v<x.y.z>`를 밀면 [play-release.yml](.github/workflows/play-release.yml)이 시험 → AAB 빌드 → 업로드 키 확인 → Play 비공개 테스트(alpha) 업로드까지 합니다. **승인 단계가 없으므로 태그를 미는 순간 나갑니다**(2026-11-28 사용자 결정). 프로덕션에는 올리지 않습니다.
 
-1. `app/build.gradle.kts`의 `versionCode`를 올리고 `versionName`을 태그 버전과 같게 맞춥니다(`make_release.ps1`이 해 줍니다).
-2. `docs/release-notes/NightseedBastion-v<버전>-vc<versionCode>-release-notes.txt`에 `<ko-KR>`·`<en-US>` 블록(각 500자 이하)을 씁니다. 출시 노트는 이 파일에서 읽습니다.
-3. main에 머지한 뒤 `git tag v<버전> && git push origin v<버전>`. 실행은 GitHub 환경 `play`(비밀값 보관, main·`v*` 태그만)에서 태그 push와 동시에 바로 시작합니다. 승인 없음(2026-11-28 사용자 결정).
+1. `app/build.gradle.kts`의 `versionCode`를 올리고 `versionName`을 태그와 같게 맞춥니다.
+2. `docs/release-notes/NightseedBastion-v<버전>-vc<versionCode>-release-notes.txt`에 `<ko-KR>`·`<en-US>` 블록(각 500자 이하)을 씁니다.
+3. main에 합친 뒤 태그를 밉니다.
 
-- 손으로 돌릴 때: Actions → *Play release* → *Run workflow*(version 입력). `dry_run`을 켜면 빌드·서명 확인·트랙 조회만 하고 올리지 않습니다.
-- **로컬 업로드와 겹치지 않게**: 태그를 push했다면 Play Console에 손으로 올리거나 `play-publish` 스킬로 같은 버전을 다시 올리지 않습니다(같은 versionCode는 Play가 거부합니다). 로컬 `make_release.ps1`·`scripts/export-play-store-release.ps1`은 버전 올리기·노트 점검·로컬 AAB 확인용으로만 씁니다.
-- 이 저장소에는 다른 릴리스 워크플로가 없어서 같은 태그로 두 번 실행되지 않습니다(GitHub 릴리스 APK는 내지 않습니다).
+- Actions의 *Play release*를 손으로 돌릴 수도 있습니다. `dry_run`을 켜면 올리지 않고 빌드와 서명만 확인합니다.
+- 태그를 밀었다면 같은 버전을 손으로 다시 올리지 않습니다. 같은 `versionCode`는 Play가 거부합니다.
+- GitHub 릴리스에는 APK를 붙이지 않습니다.
 - `tools/play-publish.ps1`은 전역 스킬 `play-publish`의 복사본입니다(리눅스용 keytool 경로만 다름). 고칠 때는 원본과 함께 맞춥니다.
+- 스토어 글은 [docs/PLAY_STORE_SUBMISSION.md](docs/PLAY_STORE_SUBMISSION.md), 그림은 `docs/store-assets/`에 있습니다.
 
-> 아래 *프리프로덕션 설계 자료*(Godot 프로젝트, `docs/00~20`)는 과거 계획 기록으로만 보존되며 현재 빌드와 무관합니다.
+## 문서
 
----
+[결정 기록](docs/20_DECISION_LOG.md) · [할 일](docs/13_BACKLOG.md) · [저장 형식](docs/11_DATA_SCHEMA.md) · [균형](docs/BALANCE.md) · [수익화](docs/MONETIZATION.md) · [다른 게임을 베끼지 않기](docs/18_IP_AND_CLONE_GUARDRAILS.md) · [작업 이력](HISTORY.md)
 
-## 📚 설계 문서 인덱스 / Design Docs Index
-
-| # | 문서 | 한 줄 요약 |
-| ---: | --- | --- |
-| 00 | [START_HERE](docs/00_START_HERE.md) | 구현 진입점 · 첫 10개 작업 |
-| 01 | [PRODUCT_BRIEF](docs/01_PRODUCT_BRIEF.md) | 제품 정체성 · 타깃 · 수익화 |
-| 02 | [GAME_DESIGN_DOCUMENT](docs/02_GAME_DESIGN_DOCUMENT.md) | 게임 디자인 본편 |
-| 03 | [CORE_LOOP_AND_STATE_MACHINE](docs/03_CORE_LOOP_AND_STATE_MACHINE.md) | 페이즈 상태 머신 |
-| 04 | [GAME_SYSTEMS_IMPLEMENTATION](docs/04_GAME_SYSTEMS_IMPLEMENTATION.md) | 시스템 구현 설계 |
-| 05 | [LEVEL_AND_CONTENT_DESIGN](docs/05_LEVEL_AND_CONTENT_DESIGN.md) | 레벨/콘텐츠 |
-| 06 | [BALANCE_MODEL](docs/06_BALANCE_MODEL.md) | 밸런스 모델 |
-| 07 | [MOBILE_UX_GUIDE](docs/07_MOBILE_UX_GUIDE.md) | 모바일 UX 가이드 |
-| 08 | [ART_AUDIO_GUIDE](docs/08_ART_AUDIO_GUIDE.md) | 아트 & 오디오 가이드 |
-| 09 | [TECHNICAL_ARCHITECTURE](docs/09_TECHNICAL_ARCHITECTURE.md) | 기술 아키텍처 |
-| 10 | [SCENE_SCRIPT_CONTRACTS](docs/10_SCENE_SCRIPT_CONTRACTS.md) | 씬/스크립트 계약 |
-| 11 | [DATA_SCHEMA](docs/11_DATA_SCHEMA.md) | JSON / 세이브 스키마 |
-| 12 | [SAVE_AND_MIGRATION](docs/12_SAVE_AND_MIGRATION.md) | 세이브 마이그레이션 |
-| 13 | [BACKLOG](docs/13_BACKLOG.md) | P0 / P1 / P2 백로그 |
-| 14 | [ROADMAP](docs/14_ROADMAP.md) | 출시 로드맵 |
-| 15 | [VIBE_CODING_PLAYBOOK](docs/15_VIBE_CODING_PLAYBOOK.md) | AI 페어 프로그래밍 가이드 |
-| 16 | [TESTING_QA_RELEASE](docs/16_TESTING_QA_RELEASE.md) | 테스트 & QA |
-| 17 | [STORE_LAUNCH_PLAN](docs/17_STORE_LAUNCH_PLAN.md) | 스토어 출시 계획 |
-| 18 | [IP_AND_CLONE_GUARDRAILS](docs/18_IP_AND_CLONE_GUARDRAILS.md) | IP 가드레일 |
-| 19 | [AI_ASSET_PIPELINE](docs/19_AI_ASSET_PIPELINE.md) | AI 에셋 파이프라인 |
-| 20 | [DECISION_LOG](docs/20_DECISION_LOG.md) | 의사결정 로그 |
-| — | [MASTER_DESIGN_BUNDLE](docs/MASTER_DESIGN_BUNDLE.md) | 단일 파일 묶음 (참고용) |
-
----
-
-## 🛡️ Non-Goals / IP 가드레일
-
-- 기존 게임의 화면 구성, 이름, 아이콘, 건물 구성, 색 정체성, UI 카피, 특유의 연출을 복제하지 **않습니다**.
-- 가차, 강제 광고, P2W 업그레이드를 **넣지 않습니다**.
-
-자세한 사항은 [docs/18_IP_AND_CLONE_GUARDRAILS.md](docs/18_IP_AND_CLONE_GUARDRAILS.md) 참고.
-
----
-
-## 🤝 기여 / Contributing
-
-본 저장소는 현재 1인 + AI 페어 개발 단계입니다. 외부 PR을 받지 않더라도, 다음 규칙은 따라 주세요.
-
-- 작업 전: `AGENTS.md` → `docs/00_START_HERE.md` → 해당 백로그 항목 순서로 읽기
-- 커밋 메시지 prefix: `feat` `fix` `docs` `refactor` `test` `chore` `balance` `art`
-- 의미 있는 결정은 [`docs/20_DECISION_LOG.md`](docs/20_DECISION_LOG.md)에 기록
-
----
-
-## 📜 라이선스 / License
+## 라이선스
 
 모든 권리 보유(All rights reserved). 저장소는 개발 과정을 보여 주려고 공개한 것이며 오픈소스가 아닙니다. 자세한 내용은 [LICENSE](LICENSE)에 있습니다. © 2026 EL Studio (jeiel85).
 
+글꼴 송명과 프리텐다드는 SIL Open Font License 1.1을 따릅니다(`app/src/main/assets/licenses/`).

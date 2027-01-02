@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
-    <style name="Theme.MyApplication" parent="android:Theme.DeviceDefault.NoActionBar" />
+    <!-- The window is ink until the first picture of the wall is there. -->
+    <style name="Theme.Bastion" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#070A11</item>
+        <item name="android:colorBackground">#070A11</item>
+        <item name="android:statusBarColor">#00000000</item>
+        <item name="android:navigationBarColor">#00000000</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
 </resources>
